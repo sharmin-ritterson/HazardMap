@@ -1,0 +1,336 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hazard Map</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        body {
+            margin: 0;
+            font-family: sans-serif;
+        }
+
+        h1 {
+            margin: 10px;
+        }
+
+        #keybar, #addressbar, #quakebar, #landslidebar, #askbar{
+            margin: 10px;
+        }
+
+            #keybar input, #addressbar input {
+                width: 320px;
+                padding: 6px;
+            }
+
+            #keybar button, #addressbar button {
+                padding: 6px 12px;
+            }
+
+        #map {
+            height: 70vh;
+        }
+    </style>
+</head>
+<body>
+    <h1>Hazard Map</h1>
+
+    <div id="keybar">
+        <input id="keyInput" type="password" placeholder="Paste your access key" />
+        <button id="keyButton">Check key</button>
+        <span id="keyStatus"></span>
+    </div>
+
+    <div id="addressbar">
+        <input id="addressInput" type="text" placeholder="Street, city, WA zip" />
+        <button id="addressButton">Find address</button>
+        <span id="addressStatus"></span>
+    </div>
+    <div id="quakebar">
+
+        <button id="quakeButton">Earthquakes near Seattle</button>
+        <span id="quakeStatus"></span>
+        <ol id="quakeList"></ol>
+    </div>
+
+    <div id="landslidebar">
+        <span id="landslideStatus"></span>
+    </div>
+    <div id="askbar">
+        <input id="askInput" type="text" size="60" placeholder="Ask a question" />
+        <button id="askButton">Ask Claude</button>
+        <p id="askAnswer" style="white-space: pre-line"></p>
+    </div>
+
+    <div id="map">
+
+
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // The map
+        const map = L.map('map').setView([47.4, -120.5], 7);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // The key box
+        const keyInput = document.getElementById('keyInput');
+        const keyButton = document.getElementById('keyButton');
+        const keyStatus = document.getElementById('keyStatus');
+
+        keyButton.addEventListener('click', async () => {
+            const key = keyInput.value.trim();
+
+            // Ask my C# app, with the key in a header
+            const response = await fetch('/api/secret', {
+                headers: { 'X-Access-Key': key }
+            });
+
+            if (response.ok) {
+                sessionStorage.setItem('accessKey', key);   // remember it for this tab
+                keyStatus.textContent = 'Key accepted.';
+            } else {
+                sessionStorage.removeItem('accessKey');
+                keyStatus.textContent = 'Key not valid (' + response.status + ').';
+            }
+        });
+
+        // The address box
+        const addressInput = document.getElementById('addressInput');
+        const addressButton = document.getElementById('addressButton');
+        const addressStatus = document.getElementById('addressStatus');
+
+        let pin = null;   // the pin on the map (none yet)
+
+        addressButton.addEventListener('click', async () => {
+            const address = addressInput.value.trim();
+            const key = sessionStorage.getItem('accessKey') || '';
+            clearResults();
+            askInput.value = '';   // empty the question box
+            addressStatus.textContent = 'Searching...';
+
+            // Ask my C# app. encodeURIComponent makes the address safe for a URL.
+            const response = await fetch('/api/geocode?address=' + encodeURIComponent(address), {
+                headers: { 'X-Access-Key': key }
+            });
+
+            if (response.status === 401) {
+                addressStatus.textContent = 'Please check your access key first.';
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                addressStatus.textContent = data.message;   // for example "Address not found."
+                return;
+            }
+            showPlace(data);
+        });
+
+        // Removes the old results before a new search
+        function clearResults() {
+            addressStatus.textContent = '';
+            quakeStatus.textContent = '';
+            landslideStatus.textContent = '';
+            askAnswer.textContent = '';
+            document.getElementById('quakeList').textContent = '';
+
+            quakeLayer.clearLayers();
+            landslideLayer.clearLayers();
+
+            if (pin) {
+                map.removeLayer(pin);
+                pin = null;
+            }
+
+            map.setView([47.4, -120.5], 7);   // back to all of Washington
+        }
+
+        // Shows one location: the pin, the zoom, the earthquakes and the landslides
+        function showPlace(place) {
+            // Remove the old pin, then put a new one. Leaflet wants latitude first.
+            if (pin) {
+                map.removeLayer(pin);
+            }
+
+            const label = document.createElement('div');
+            label.textContent = place.matchedAddress;   // plain text only, never HTML
+
+            pin = L.marker([place.latitude, place.longitude]).addTo(map);
+            pin.bindPopup(label).openPopup();
+
+            map.setView([place.latitude, place.longitude], 9);
+            addressStatus.textContent = 'Found: ' + place.matchedAddress;
+            showEarthquakes(place.latitude, place.longitude);
+            showLandslides(place.latitude, place.longitude);
+        }
+
+
+        // Pressing Enter in the address box works like the button
+        addressInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                addressButton.click();
+            }
+        });
+
+        // The earthquake button
+        const quakeButton = document.getElementById('quakeButton');
+        const quakeStatus = document.getElementById('quakeStatus');
+        const quakeLayer = L.layerGroup().addTo(map);
+
+
+        // quakeButton.addEventListener('click', async () => {
+        async function showEarthquakes(latitude, longitude) {
+            const key = sessionStorage.getItem('accessKey') || '';
+            quakeStatus.textContent = 'Searching ...';
+            const response = await fetch('/api/earthquakes?latitude=' + latitude + '&longitude=' + longitude, {
+                headers: { 'X-Access-Key': key }
+            });
+            if (response.status === 401) {
+                quakeStatus.textContent = 'Please check your access key first.';
+                return;
+            }
+
+            if (!response.ok) {
+                const problem = await response.json();
+                quakeStatus.textContent = problem.message;
+                return;
+            }
+
+            const data = await response.json();
+            quakeStatus.textContent = 'Earthquakes found: ' + data.count;
+            quakeLayer.clearLayers();
+
+            // for (const quake of data.earthquakes) {
+            //     const label = document.createElement('div');
+            //     label.style.whiteSpace = 'pre-line';
+            //     label.textContent = 'Magnitude ' + quake.magnitude + ', ' + quake.place + '\n' + quake.time
+            //         + '\nDepth: ' + quake.depthKm + ' km (' + quake.depthMiles + ' miles)';
+            //     L.circleMarker([quake.latitude, quake.longitude], { radius: quake.magnitude * 4 }).addTo(quakeLayer).bindPopup(label);
+            // }
+            for (const quake of data.earthquakes) {
+                const label = document.createElement('div');
+                label.style.whiteSpace = 'pre-line';
+                label.textContent = 'Magnitude ' + quake.magnitude + ', ' + quake.place + '\n' + quake.time
+                    + '\nDepth: ' + quake.depthKm + ' km (' + quake.depthMiles + ' miles)';
+
+                // Remember the circle, so the list can find it later
+                quake.circle = L.circleMarker([quake.latitude, quake.longitude], { radius: quake.magnitude * 4 }).addTo(quakeLayer).bindPopup(label);
+            }
+
+            // The 3 strongest earthquakes, as a clickable list
+            const quakeList = document.getElementById('quakeList');
+            quakeList.textContent = '';   // remove the old list
+
+            const strongest = [...data.earthquakes].sort((a, b) => b.magnitude - a.magnitude).slice(0, 3);
+
+            for (const quake of strongest) {
+                const button = document.createElement('button');
+                button.textContent = 'Magnitude ' + quake.magnitude + ', ' + quake.place;
+                button.addEventListener('click', () => {
+                    // TODO Sharmin: open the popup of this earthquake's circle
+                    quake.circle.openPopup();
+                });
+
+                const item = document.createElement('li');
+                item.append(button);
+                quakeList.append(item);
+            }
+        }
+
+        quakeButton.addEventListener('click', () => {
+            showEarthquakes(47.6033, -122.3303);
+        });
+
+        // The landslide SAMPLE areas
+        const landslideStatus = document.getElementById('landslideStatus');
+        const landslideLayer = L.layerGroup().addTo(map);
+
+        async function showLandslides(latitude, longitude) {
+            const key = sessionStorage.getItem('accessKey') || '';
+            landslideStatus.textContent = 'Searching ...';
+            const response = await fetch('/api/landslides?latitude=' + latitude + '&longitude=' + longitude, {
+                headers: { 'X-Access-Key': key }
+            });
+            if (response.status === 401) {
+                landslideStatus.textContent = 'Please check your access key first.';
+                return;
+            }
+
+            if (!response.ok) {
+                const problem = await response.json();
+                landslideStatus.textContent = problem.message;
+                return;
+            }
+
+            const data = await response.json();
+            landslideStatus.textContent = 'Landslide SAMPLE areas found: ' + data.count;
+            landslideLayer.clearLayers();
+
+            for (const landslide of data.areas) {
+                const label = document.createElement('div');
+                label.style.whiteSpace = 'pre-line';
+                label.textContent = landslide.place + '\nRisk: ' + landslide.risk;
+                let color = 'green';
+                if (landslide.risk === 'High') color = 'red';
+                if (landslide.risk === 'Medium') color = 'orange';
+                L.circleMarker([landslide.latitude, landslide.longitude], { radius: 12, color: color }).addTo(landslideLayer).bindPopup(label);
+            }
+
+        }
+
+
+        // The question box
+        const askInput = document.getElementById('askInput');
+        const askButton = document.getElementById('askButton');
+        const askAnswer = document.getElementById('askAnswer');
+
+        askButton.addEventListener('click', async () => {
+            const key = sessionStorage.getItem('accessKey') || '';
+            clearResults();
+            addressInput.value = '';   // empty the address box
+            askAnswer.textContent = 'Thinking ...';
+
+            const response = await fetch('/api/ask', {
+                method: 'POST',
+                headers: { 'X-Access-Key': key, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: askInput.value })
+            });
+
+            if (response.status === 401) {
+                askAnswer.textContent = 'Please check your access key first.';
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                askAnswer.textContent = data.message;
+                return;
+            }
+            else
+                askAnswer.textContent = data.answer; 
+
+            // Show where the facts come from
+            if (data.sources.length > 0) {
+                askAnswer.textContent += '\n\nSources:\n' + data.sources.join('\n');
+            }
+            // If Claude found a location, show it on the map
+            if (data.place) {
+                showPlace(data.place);
+            }
+
+        });
+    </script>
+</body>
+</html>
+

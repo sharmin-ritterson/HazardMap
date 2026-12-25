@@ -1,0 +1,202 @@
+﻿using System.Numerics;
+using System.Text;
+using System.Text.Json;
+
+namespace HazardMap;
+
+// Sends questions to Claude and returns the answer
+public static class ClaudeTools
+{
+    // One HttpClient for the whole app
+    private static readonly HttpClient client = new HttpClient();
+
+    // Claude's JSON uses names like "stop_reason", C# uses names like StopReason
+    private static readonly JsonSerializerOptions options = new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+    };
+
+    // The rules for Claude. They are sent with every request.
+    private const string systemPrompt =
+        "You answer questions about earthquakes and landslides in Washington State. " +
+        "Use only facts from the tool results. Do not add facts from general knowledge. " +
+        "If a tool returns no data, say clearly that our app has no data for it. " +
+        "Always say that the landslide data is SAMPLE data, not real data. " +
+        "Never say that an address is safe or not at risk, especially for landslides, because our landslide tool uses only sample data. " +
+        "If there are more than 3 earthquakes, give the total number and describe only the 3 strongest ones. " +
+        "Write in plain text, in short and simple sentences. Do not use Markdown.";
+    // Added to every answer by my code, not by Claude
+    private const string safetyNote = "This is a demo, and it does not replace an inspection by a professional.";
+    // The menu: the tools that Claude can ask for
+    private static readonly object[] tools = new object[]
+    {
+        new
+        {
+            name = "geocode_address",
+            description = "This tool gets a full street address in Washington State, with a house number, like 600 4th Ave, Seattle, WA 98104, and gives back the latitude and longitude of that address.",
+            input_schema = new
+            {
+                type = "object",
+                properties = new
+                {
+                    address = new { type = "string", description = "A US street address, for example 600 4th Ave, Seattle, WA 98104" }
+                },
+                required = new[] { "address" }
+            }
+        },
+         new
+        {
+            name = "get_earthquakes",
+            description = "This tool finds real earthquakes from USGS near a location that happened at the last 30 days, and also make sure that the earthquake happened within 100 km of types address where magnitude is 1.5 or more and gives back the magnitude, place, time and depth.",
+            input_schema = new
+            {
+                type = "object",
+                properties = new
+                {
+                    latitude = new { type = "number", description = "The latitude, for example 47.6033" },
+                    longitude = new { type = "number", description = "The longitude, for example -122.3303" }
+                },
+                required = new[] { "latitude", "longitude" }
+            }
+        },
+        new
+        {
+            name = "get_landslide_areas",
+            description = "Finds landslide areas near a location in Washington State. Gives back the place name, location and risk level (High, Medium or Low) of each area. This is SAMPLE data for a demo, not real data. Needs a latitude and a longitude.",
+            input_schema = new
+            {
+                type = "object",
+                properties = new
+                {
+                    latitude = new { type = "number", description = "The latitude, for example 47.6033" },
+                    longitude = new { type = "number", description = "The longitude, for example -122.3303" }
+                },
+                required = new[] { "latitude", "longitude" }
+            }
+        }
+    };
+    // The kitchen: runs the tool that Claude asked for and returns the result as JSON text
+    private static async Task<string> RunToolAsync(string? name, JsonElement input, AskResult askResult)
+    {
+        if (name == "geocode_address")
+        {
+            string address = input.GetProperty("address").GetString() ?? "";
+            GeocodeResult? place = await GeocodeTools.FindAsync(address);
+
+            if (place == null)
+                return "Address not found.";
+            if (place.State != "WA")
+                return "This demo covers Washington only.";
+
+            askResult.Place = place;
+            askResult.Sources.Add("Address location: US Census Geocoder");
+            return JsonSerializer.Serialize(place);
+        }
+
+        if (name == "get_earthquakes")
+        {
+            double latitude = input.GetProperty("latitude").GetDouble();
+            double longitude = input.GetProperty("longitude").GetDouble();
+            List<Earthquake> quakes = await EarthquakeTools.FindNearAsync(latitude, longitude);
+            askResult.Sources.Add("Earthquakes: USGS Earthquake Catalog (last 30 days, within 100 km)");
+            return JsonSerializer.Serialize(new { count = quakes.Count, earthquakes = quakes });
+        }
+
+        if (name == "get_landslide_areas")
+        {
+            double latitude = input.GetProperty("latitude").GetDouble();
+            double longitude = input.GetProperty("longitude").GetDouble();
+            List<LandslideArea> landslides = LandslideTools.GetNear(latitude, longitude);
+            askResult.Sources.Add("Landslides: SAMPLE data for this demo, not real data");
+            return JsonSerializer.Serialize(new { count = landslides.Count, landslides = landslides });
+        }
+
+        return "Unknown tool.";
+    }
+
+    public static async Task<AskResult> AskAsync(string question)
+    {
+        var askResult = new AskResult();   // the empty tray
+        string? apiKey = Environment.GetEnvironmentVariable("CLAUDE_STEP1_API_KEY");
+        if (string.IsNullOrEmpty(apiKey))
+            throw new InvalidOperationException("The Claude API key was not found.");
+
+        // The conversation. It grows in every round.
+        var messages = new List<object> { new { role = "user", content = question } };
+
+        const int maxRounds = 5;   // safety limit, so we never loop (and pay) forever
+
+        for (int round = 1; round <= maxRounds; round++)
+        {
+            // 1. Send the menu and the whole conversation
+            var requestBody = new
+            {
+                model = "claude-haiku-5-5",
+                max_tokens = 1024,
+                system = systemPrompt,
+                tools = tools,
+                messages = messages
+            };
+            string json = JsonSerializer.Serialize(requestBody);
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.anthropic.com/v1/messages");
+            request.Headers.Add("x-api-key", apiKey);
+            request.Headers.Add("anthropic-version", "2026-10-21");
+            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            using HttpResponseMessage response = await client.SendAsync(request);
+            response.EnsureSuccessStatusCode();   // an error number becomes an exception
+            string responseText = await response.Content.ReadAsStringAsync();
+
+            ClaudeResponse? result = JsonSerializer.Deserialize<ClaudeResponse>(responseText, options);
+            if (result == null)
+                throw new InvalidOperationException("Could not read Claude's response.");
+
+            Console.WriteLine($"Round {round}: {result.StopReason}, {result.Usage.InputTokens} tokens in, {result.Usage.OutputTokens} out");
+
+            // 2. Collect the text from this round
+            string answer = "";
+            foreach (ContentBlock block in result.Content)
+            {
+                if (block.Type == "text")
+                    answer += block.Text;
+            }
+
+            // 3. TODO Sharmin: if Claude did NOT ask for a tool, return the answer
+            if (result.StopReason != "tool_use")
+            {
+                askResult.Answer = answer + "\n\n" + safetyNote;
+                return askResult;
+            }
+            // 4. Add Claude's message to the conversation, exactly as it came back
+            using JsonDocument doc = JsonDocument.Parse(responseText);
+            JsonElement assistantContent = doc.RootElement.GetProperty("content").Clone();
+            messages.Add(new { role = "assistant", content = assistantContent });
+
+            // 5. Run each tool that Claude asked for
+            var toolResults = new List<object>();
+            foreach (ContentBlock block in result.Content)
+            {
+                if (block.Type != "tool_use") continue;
+
+                Console.WriteLine($"  Tool: {block.Name}");
+                try
+                {
+                    string info = await RunToolAsync(block.Name, block.Input!.Value, askResult);
+                    toolResults.Add(new { type = "tool_result", tool_use_id = block.Id, content = info });
+                }
+                catch (Exception ex)
+                {
+                    // The full error is only for me. Claude gets a short, safe message.
+                    Console.WriteLine($"  TOOL ERROR in {block.Name}: {ex.Message}");
+                    toolResults.Add(new { type = "tool_result", tool_use_id = block.Id, content = "This data is not available right now.", is_error = true });
+                }
+            }
+
+            // 6. Give the results to Claude, then go around again
+            messages.Add(new { role = "user", content = toolResults });
+        }
+        askResult.Answer = "Sorry, I could not finish the answer. Please try a simpler question.";
+        return askResult;  
+    }
+}

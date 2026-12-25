@@ -1,0 +1,153 @@
+using HazardMap;
+using Microsoft.AspNetCore.Mvc;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
+var app = builder.Build();
+
+LandslideDatabase.CreateIfMissing();
+QuestionLimit.CreateIfMissing();    
+
+
+// The list of fingerprints from appsettings.json
+string[] keyHashes = app.Configuration.GetSection("AccessKeyHashes").Get<string[]>() ?? [];
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+// Open to everyone
+app.MapGet("/api/hello", () => new { message = "Hello from the kitchen", time = DateTime.Now });
+// For learning and testing: these exist only on my laptop
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/api/landslides/count", () => new { rows = LandslideDatabase.CountRows(), time = DateTime.Now });
+    app.MapGet("/api/landslides/all", () => new { areas = LandslideTools.GetAll(), time = DateTime.Now });
+    app.MapGet("/api/landslides/near", (double latitude, double longitude) => new { areas = LandslideTools.GetNear(latitude, longitude), time = DateTime.Now });
+
+    // Helper to make a new key (for me, the developer)
+    app.MapGet("/api/newkey", () => { var key = KeyTools.NewKey(); return new { key, hash = KeyTools.Hash(key) }; });
+}
+
+// Locked: only with a valid key
+app.MapGet("/api/secret", (HttpRequest request) =>
+{
+    string? key = request.Headers["X-Access-Key"];
+
+    if (!KeyTools.IsValid(key, keyHashes))
+        return Results.Unauthorized();   // 401: "who are you?"
+
+    return Results.Ok(new { message = "Welcome. Your key is valid." });
+});
+
+// Locked: address in -> location out
+app.MapGet("/api/geocode", async (string? address, HttpRequest request) =>
+{
+    string? key = request.Headers["X-Access-Key"];
+
+    if (!KeyTools.IsValid(key, keyHashes))
+        return Results.Unauthorized();   // 401
+
+    if (string.IsNullOrWhiteSpace(address))
+        return Results.BadRequest(new { message = "Please type an address." });   // 400
+
+    try
+    {
+        GeocodeResult? place = await GeocodeTools.FindAsync(address);
+
+        if (place == null)
+            return Results.NotFound(new { message = "Address not found." });   // 404
+        else if (!String.IsNullOrEmpty(place.State) && place.State != "WA")
+            return Results.BadRequest(new { message = "This demo covers Washington only." });
+        return Results.Ok(place);   // 200
+    }
+    catch (Exception)
+    {
+        // The Census service is down or too slow. Short safe message, no details.
+        return Results.Json(new { message = "The address service did not answer. Try again." }, statusCode: 502);
+    }
+});
+
+// Locked: location in -> earthquakes near it
+app.MapGet("/api/earthquakes", async (double? latitude, double? longitude, HttpRequest request) =>
+{
+    string? key = request.Headers["X-Access-Key"];
+
+    if (!KeyTools.IsValid(key, keyHashes))
+        return Results.Unauthorized();   // 401
+
+    if (latitude == null || longitude == null)
+        return Results.BadRequest(new { message = "Please give a latitude and a longitude." });   // 400
+
+    try
+    {
+        List<Earthquake> quakes = await EarthquakeTools.FindNearAsync(latitude.Value, longitude.Value);
+
+        return Results.Ok(new { count = quakes.Count, earthquakes = quakes });   // 200
+    }
+    catch (Exception)
+    {
+        // The USGS service is down or too slow. Short safe message, no details.
+        return Results.Json(new { message = "The earthquake service did not answer. Try again." }, statusCode: 502);
+    }
+});
+
+// Locked: location in -> landslide SAMPLE areas near it
+app.MapGet("/api/landslides", (double? latitude, double? longitude, HttpRequest request) =>
+{
+    string? key = request.Headers["X-Access-Key"];
+
+    if (!KeyTools.IsValid(key, keyHashes))
+        return Results.Unauthorized();   // 401
+
+    if (latitude == null || longitude == null)
+        return Results.BadRequest(new { message = "Please give a latitude and a longitude." });   // 400
+
+    try
+    {
+        List<LandslideArea> areas = LandslideTools.GetNear(latitude.Value, longitude.Value);
+
+        return Results.Ok(new { count = areas.Count, areas = areas });   // 200
+    }
+    catch (Exception)
+    {
+        // The database file could not be read. Short safe message, no details.
+        return Results.Json(new { message = "The landslide data could not be read." }, statusCode: 500);
+    }
+});
+
+// Locked: question in -> Claude's answer out
+app.MapPost("/api/ask", async (AskRequest body, HttpRequest request) =>
+{
+    string? key = request.Headers["X-Access-Key"];
+
+    if (!KeyTools.IsValid(key, keyHashes))
+        return Results.Unauthorized();   // 401
+
+    if (string.IsNullOrWhiteSpace(body.Question))
+        return Results.BadRequest(new { message = "Please type a question." });   // 400
+
+    if (!QuestionLimit.TryUse(KeyTools.Hash(key!)))
+        return Results.Json(new { message = "You have reached your question limit for today. Please come back tomorrow." }, statusCode: 429);   // 429: too many requests
+
+    try
+    {
+        AskResult result = await ClaudeTools.AskAsync(body.Question);
+
+        return Results.Ok(result);   // 200
+    }
+    catch (Exception ex)
+    {
+        // The full error is only for me, in the app's console window
+        Console.WriteLine($"ASK ERROR: {ex.Message}");
+
+        return Results.Json(new { message = "The AI service did not answer. Try again." }, statusCode: 502);
+    }
+});
+
+app.Run();
+
+// The shape of the JSON that the page sends: { "question": "..." }
+public class AskRequest
+{
+    public string? Question { get; set; }
+}
