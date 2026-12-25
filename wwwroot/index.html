@@ -31,7 +31,7 @@
             }
 
         #map {
-            height: calc(100vh - 105px);
+            height: calc(100vh - 145px);
         }
 
         .leaflet-container img.leaflet-tile {
@@ -122,6 +122,16 @@
 
             <!-- Right: the map -->
             <div class="col-lg-8">
+                <div class="d-flex gap-4 mb-3">
+                    <div class="form-check form-switch mb-0">
+                        <input id="quakeSwitch" class="form-check-input" type="checkbox" checked />
+                        <label for="quakeSwitch" class="form-check-label">Earthquakes</label>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                        <input id="landslideSwitch" class="form-check-input" type="checkbox" checked />
+                        <label for="landslideSwitch" class="form-check-label">Landslides (sample)</label>
+                    </div>
+                </div>
                 <div id="map" class="rounded border"></div>
             </div>
 
@@ -291,6 +301,7 @@
                                                             for (const quake of strongest) {
                                                                 const button = document.createElement('button');
                                                                 button.textContent = 'Magnitude ' + quake.magnitude + ', ' + quake.place;
+                                                                button.className = 'btn btn-sm btn-link text-dark text-start p-0';
                                                                 button.addEventListener('click', () => {
                                                                     // TODO Sharmin: open the popup of this earthquake's circle
                                                                     quake.circle.openPopup();
@@ -381,6 +392,25 @@
                                                             }
 
                                                         });
+
+// The switches: show or hide one layer
+document.getElementById('quakeSwitch').addEventListener('change', (event) => {
+    if (event.target.checked) {
+        quakeLayer.addTo(map);
+    } else {
+        quakeLayer.remove();
+    }
+});
+
+document.getElementById('landslideSwitch').addEventListener('change', (event) => {
+    if (event.target.checked) {
+        landslideLayer.addTo(map);
+    } else {
+        landslideLayer.remove();
+    }
+});
+
+
 // The menu: open one room, close the others
 const rooms = ['home', 'map', 'about'];
 
