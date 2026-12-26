@@ -231,7 +231,7 @@ h1, h2, .site-name {
     }
 
 #map {
-    height: calc(100vh - 160px);
+    height: calc(100vh - 196px);
     min-height: 420px;
     border: 1px solid var(--line);
     border-radius: 10px;
@@ -251,6 +251,37 @@ h1, h2, .site-name {
 .leaflet-container {
     font-family: inherit;
 }
+
+/* ---------- Legend: what the circles mean ---------- */
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 28px;
+    margin-bottom: 14px;
+    font-size: 0.95rem;
+    color: var(--mist);
+}
+
+    .legend > span {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+.dot {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+}
+
+    .dot.small { width: 10px; height: 10px; }
+    .dot.big { width: 20px; height: 20px; }
+    .dot.quake { background-color: #17415c; }
+    .dot.low { background-color: #cf9670; }
+    .dot.medium { background-color: #b0673f; }
+    .dot.high { background-color: #7a2e12; }
 
 /* ---------- Popups on the map ---------- */
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {
