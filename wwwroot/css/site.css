@@ -368,3 +368,14 @@ h1, h2, .site-name {
     outline: none;
     border-color: var(--slate);
 }
+
+/* The photo on the About page: small, framed and a little calmer */
+.about-photo {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    margin: 0.75rem 0 1rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    filter: grayscale(1) contrast(1.05) brightness(0.85);
+}
