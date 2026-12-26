@@ -23,7 +23,7 @@ public static class ClaudeTools
         "If a tool returns no data, say clearly that our app has no data for it. " +
         "Always say that the landslide data is SAMPLE data, not real data. " +
         "Never say that an address is safe or not at risk, especially for landslides, because our landslide tool uses only sample data. " +
-        "If there are more than 3 earthquakes, give the total number and describe only the 3 strongest ones. " +
+        "If there are more than 3 earthquakes, give the total number and describe only the first 3 in the list, in the same order. The list starts with the strongest one. " +
         "Write in plain text, in short and simple sentences. Do not use Markdown.";
     // Added to every answer by my code, not by Claude
     private const string safetyNote = "This is a demo, and it does not replace an inspection by a professional.";
@@ -98,6 +98,7 @@ public static class ClaudeTools
             double latitude = input.GetProperty("latitude").GetDouble();
             double longitude = input.GetProperty("longitude").GetDouble();
             List<Earthquake> quakes = await EarthquakeTools.FindNearAsync(latitude, longitude);
+            quakes = quakes.OrderByDescending(quake => quake.Magnitude).ToList();   // strongest first; in a tie, the newest first
             askResult.Sources.Add("Earthquakes: USGS Earthquake Catalog (last 30 days, within 100 km)");
             return JsonSerializer.Serialize(new { count = quakes.Count, earthquakes = quakes });
         }
