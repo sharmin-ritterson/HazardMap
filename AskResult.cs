@@ -6,4 +6,5 @@ public class AskResult
     public string Answer { get; set; } = "";
     public HashSet<string> Sources { get; set; } = new();
     public GeocodeResult? Place { get; set; }
+    public GeocodeResult? ApproximatePlace { get; set; }
 }   

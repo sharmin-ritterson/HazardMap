@@ -98,6 +98,7 @@ public static class ClaudeTools
         {
             double latitude = input.GetProperty("latitude").GetDouble();
             double longitude = input.GetProperty("longitude").GetDouble();
+            askResult.ApproximatePlace ??= new GeocodeResult { MatchedAddress = "approximate location", Latitude = latitude, Longitude = longitude };
             List<Earthquake> quakes = await EarthquakeTools.FindNearAsync(latitude, longitude);
             quakes = quakes.OrderByDescending(quake => quake.Magnitude).ToList();   // strongest first; in a tie, the newest first
             askResult.Sources.Add("Earthquakes: USGS Earthquake Catalog (last 30 days, within 100 km)");
@@ -108,6 +109,7 @@ public static class ClaudeTools
         {
             double latitude = input.GetProperty("latitude").GetDouble();
             double longitude = input.GetProperty("longitude").GetDouble();
+            askResult.ApproximatePlace ??= new GeocodeResult { MatchedAddress = "approximate location", Latitude = latitude, Longitude = longitude };
             List<LandslideArea> landslides = LandslideTools.GetNear(latitude, longitude);
             askResult.Sources.Add("Landslides: SAMPLE data for this demo, not real data");
             return JsonSerializer.Serialize(new { count = landslides.Count, landslides = landslides });

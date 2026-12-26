@@ -358,9 +358,12 @@
                                                                 askAnswer.textContent += '\n\nSources:\n' + data.sources.join('\n');
                                                             }
                                                             // If Claude found a location, show it on the map
-                                                            if (data.place) {
-                                                                showPlace(data.place);
-                                                            }
+                                                                if (data.place) {
+                                                                    showPlace(data.place);
+                                                                } else if (data.approximatePlace) {
+                                                                    showPlace(data.approximatePlace);
+                                                                }
+
 
                                                             }
 
