@@ -5,8 +5,6 @@ namespace HazardMap;
 // Counts the questions for each key, so nobody can spend too much money
 public static class QuestionLimit
 {
-    private const int MaxPerDay = 20;
-
     public static void CreateIfMissing()
     {
         using var connection = new SqliteConnection(LandslideDatabase.ConnectionString);
@@ -25,7 +23,7 @@ public static class QuestionLimit
     }
 
     // Counts one question. Returns false when the key is over its limit for today.
-    public static bool TryUse(string keyHash)
+    public static bool TryUse(string keyHash, int maxPerDay)
     {
         DateTimeOffset pacificTime = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "America/Los_Angeles");
         string today = pacificTime.ToString("yyyy-MM-dd");
@@ -43,6 +41,6 @@ public static class QuestionLimit
         command.Parameters.AddWithValue("@Day", today);
 
         long asked = (long)command.ExecuteScalar()!;
-        return asked <= MaxPerDay;
+        return asked <= maxPerDay;
     }
 }

@@ -8,6 +8,9 @@ var app = builder.Build();
 LandslideDatabase.CreateIfMissing();
 QuestionLimit.CreateIfMissing();    
 
+// The daily question limit: appsettings.json has 20, appsettings.Development.json (my laptop) has 100
+int maxQuestionsPerDay = app.Configuration.GetValue("MaxQuestionsPerDay", 20);
+
 
 // The list of fingerprints from appsettings.json
 string[] keyHashes = app.Configuration.GetSection("AccessKeyHashes").Get<string[]>() ?? [];
@@ -126,7 +129,7 @@ app.MapPost("/api/ask", async (AskRequest body, HttpRequest request) =>
     if (string.IsNullOrWhiteSpace(body.Question))
         return Results.BadRequest(new { message = "Please type a question." });   // 400
 
-    if (!QuestionLimit.TryUse(KeyTools.Hash(key!)))
+    if (!QuestionLimit.TryUse(KeyTools.Hash(key!), maxQuestionsPerDay))
         return Results.Json(new { message = "You have reached your question limit for today. Please come back tomorrow." }, statusCode: 429);   // 429: too many requests
 
     try

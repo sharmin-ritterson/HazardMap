@@ -239,11 +239,11 @@
                                                             for (const quake of data.earthquakes) {
                                                                 const label = document.createElement('div');
                                                                 label.style.whiteSpace = 'pre-line';
-                                                                label.textContent = 'Magnitude ' + quake.magnitude + ', ' + quake.place + '\n' + quake.time
+                                                                label.textContent = 'Earthquake\nMagnitude ' + quake.magnitude + ', ' + quake.place + '\n' + quake.time
                                                                     + '\nDepth: ' + quake.depthKm + ' km (' + quake.depthMiles + ' miles)';
 
                                                                 // Remember the circle, so the list can find it later
-                                                                quake.circle = L.circleMarker([quake.latitude, quake.longitude], { radius: quake.magnitude * 4, color: '#17415c' }).addTo(quakeLayer).bindPopup(label);
+                                                                quake.circle = L.circleMarker([quake.latitude, quake.longitude], { radius: quake.magnitude * 4, color: '#17415c', fillOpacity: 0.55 }).addTo(quakeLayer).bindPopup(label);
                                                             }
 
                                                             // The 3 strongest earthquakes, as a clickable list
@@ -295,11 +295,11 @@
                                                             for (const landslide of data.areas) {
                                                                 const label = document.createElement('div');
                                                                 label.style.whiteSpace = 'pre-line';
-                                                                label.textContent = landslide.place + '\nRisk: ' + landslide.risk;
+                                                                label.textContent = 'Landslide\n' + landslide.place + '\nRisk: ' + landslide.risk;
                                                                 let color = '#cf9670';   // Low: light copper
                                                                 if (landslide.risk === 'High') color = '#7a2e12';     // very dark copper
                                                                 if (landslide.risk === 'Medium') color = '#b0673f';   // copper
-                                                                L.circleMarker([landslide.latitude, landslide.longitude], { radius: 12, color: color }).addTo(landslideLayer).bindPopup(label);
+                                                                L.circleMarker([landslide.latitude, landslide.longitude], { radius: 12, color: color, fillOpacity: 0.55 }).addTo(landslideLayer).bindPopup(label);
                                                             }
 
                                                         }

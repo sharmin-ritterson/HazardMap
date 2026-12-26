@@ -252,6 +252,41 @@ h1, h2, .site-name {
     font-family: inherit;
 }
 
+/* ---------- Popups on the map ---------- */
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+    color: var(--snow);
+    background-color: var(--lake);
+    box-shadow: 0 4px 16px rgba(12, 26, 37, 0.4);
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: 8px;
+}
+
+.leaflet-popup-content {
+    min-width: 270px;
+    margin: 16px 36px 16px 20px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+    /* The first line is the title */
+    .leaflet-popup-content div::first-line {
+        font-family: 'Source Serif 4', serif;
+        font-size: 1.15rem;
+        font-weight: 600;
+    }
+
+.leaflet-container a.leaflet-popup-close-button {
+    top: 6px;
+    right: 6px;
+    color: var(--mist);
+}
+
+    .leaflet-container a.leaflet-popup-close-button:hover {
+        color: var(--snow);
+    }
+
 /* ---------- Phone ---------- */
 @media (max-width: 991px) {
     #map {
