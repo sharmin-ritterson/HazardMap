@@ -56,7 +56,7 @@ public static class EarthquakeTools
             + "&minmagnitude=1.5"
             + "&eventtype=earthquake"
             + "&orderby=time"
-            + "&limit=20";
+            + "&limit=500";
 
         string json = await GetWithRetryAsync(url);
 

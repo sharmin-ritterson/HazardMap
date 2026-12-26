@@ -100,7 +100,7 @@ public static class ClaudeTools
             List<Earthquake> quakes = await EarthquakeTools.FindNearAsync(latitude, longitude);
             quakes = quakes.OrderByDescending(quake => quake.Magnitude).ToList();   // strongest first; in a tie, the newest first
             askResult.Sources.Add("Earthquakes: USGS Earthquake Catalog (last 30 days, within 100 km)");
-            return JsonSerializer.Serialize(new { count = quakes.Count, earthquakes = quakes });
+            return JsonSerializer.Serialize(new { count = quakes.Count, strongestEarthquakes = quakes.Take(10) });
         }
 
         if (name == "get_landslide_areas")
