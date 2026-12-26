@@ -141,7 +141,8 @@
 
     <script>
                                                         // The map
-                                                        const map = L.map('map').setView([47.4, -120.5], 7);
+                                                        const washington = [[45.5, -124.9], [49.0, -116.9]];   // southwest corner, northeast corner
+                                                        const map = L.map('map', { zoomSnap: 0.25 }).fitBounds(washington);
 
                                                         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                                                             maxZoom: 19,
@@ -219,7 +220,8 @@
                                                                 pin = null;
                                                             }
 
-                                                            map.setView([47.4, -120.5], 7);   // back to all of Washington
+                                                            // back to all of Washington
+                                                            map.fitBounds(washington);
                                                         }
 
                                                         // Shows one location: the pin, the zoom, the earthquakes and the landslides
