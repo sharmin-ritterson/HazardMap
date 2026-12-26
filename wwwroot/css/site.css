@@ -1,3 +1,24 @@
+/* Our own font files, not from Google */
+@font-face {
+    font-family: 'Source Sans 3';
+    font-weight: 400;
+    font-display: swap;
+    src: url('/lib/source-sans-3/files/source-sans-3-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Source Sans 3';
+    font-weight: 600;
+    font-display: swap;
+    src: url('/lib/source-sans-3/files/source-sans-3-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Source Serif 4';
+    font-weight: 600;
+    font-display: swap;
+    src: url('/lib/source-serif-4/files/source-serif-4-latin-600-normal.woff2') format('woff2');
+}
 /* Colors: taken from the Mount St. Helens photo */
 :root {
     --lake: #10222f;      /* dark water: menu, main button, headings */

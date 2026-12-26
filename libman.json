@@ -9,8 +9,7 @@
       "files": [
         "dist/css/bootstrap.min.css"
       ]
-    }
-  ,
+    },
     {
       "provider": "cdnjs",
       "library": "leaflet@1.9.4",
@@ -22,6 +21,25 @@
         "images/marker-icon-2x.png",
         "images/marker-shadow.png"
       ]
+    },
+    {
+      "provider": "jsdelivr",
+      "library": "@fontsource/source-sans-3@6.0.0",
+      "destination": "wwwroot/lib/source-sans-3/",
+      "files": [
+        "files/source-sans-3-latin-400-normal.woff2",
+        "files/source-sans-3-latin-600-normal.woff2",
+        "LICENSE"
+      ]
+    },
+    {
+      "provider": "jsdelivr",
+      "library": "@fontsource/source-serif-4@6.0.0",
+      "destination": "wwwroot/lib/source-serif-4/",
+      "files": [
+        "files/source-serif-4-latin-600-normal.woff2",
+        "LICENSE"
+      ]
     }
-]
+  ]
 }
