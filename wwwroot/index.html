@@ -54,7 +54,10 @@
                     <label for="askInput" class="form-label">Ask a question</label>
                     <div class="field-row mb-4">
                         <input id="askInput" type="text" class="form-control" placeholder="Is 600 4th Ave, Seattle at risk?" />
-                        <button id="askButton" class="btn btn-main">Ask Claude</button>
+                        <button id="askButton" class="btn btn-main">
+                            <span id="askSpinner" class="spinner-border spinner-border-sm" hidden></span> Ask Claude
+                        </button>
+
                     </div>
 
                     <label for="addressInput" class="form-label">Or find an address</label>
@@ -314,8 +317,14 @@
                                                         const askInput = document.getElementById('askInput');
                                                         const askButton = document.getElementById('askButton');
                                                         const askAnswer = document.getElementById('askAnswer');
+                                                        const askSpinner = document.getElementById('askSpinner');
 
-                                                        askButton.addEventListener('click', async () => {
+                                                        // true = Claude is working, false = finished
+                                                        function setBusy(busy) {
+                                                            askButton.disabled = busy;    // no second click while Claude is working
+                                                            askSpinner.hidden = !busy;
+                                                        }
+                                                            async function askClaude() {
                                                             const key = sessionStorage.getItem('accessKey') || '';
                                                             clearResults();
                                                             addressInput.value = '';   // empty the address box
@@ -350,7 +359,19 @@
                                                                 showPlace(data.place);
                                                             }
 
-                                                        });
+                                                            }
+
+// The button: turn the spinner on, ask, and always turn it off again
+askButton.addEventListener('click', async () => {
+    setBusy(true);
+    try {
+        await askClaude();
+    } catch {
+        askAnswer.textContent = 'Something went wrong. Please try again.';
+    } finally {
+        setBusy(false);
+    }
+});
 
 // The switches: show or hide one layer
 document.getElementById('quakeSwitch').addEventListener('change', (event) => {

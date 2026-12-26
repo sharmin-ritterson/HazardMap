@@ -89,6 +89,14 @@ h1, h2, .site-name {
         background-color: var(--copper);
     }
 
+    /* While Claude is working: still copper, only a little paler */
+    .btn-main:disabled {
+        color: var(--snow);
+        background-color: var(--copper-deep);
+        border-color: transparent;
+        opacity: 0.8;
+    }
+
 .btn:focus-visible {
     outline: 2px solid var(--copper);
     outline-offset: 2px;
