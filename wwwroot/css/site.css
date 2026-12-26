@@ -118,6 +118,13 @@ h1, h2, .site-name {
         color: rgba(255, 255, 255, 0.6);
     }
 
+    /* Chrome paints a box light blue when you pick an old text from its list; keep it dark */
+    .form-control:-webkit-autofill {
+        -webkit-text-fill-color: var(--snow);
+        caret-color: var(--snow);
+        box-shadow: 0 0 0 1000px #24353f inset;
+    }
+
 /* The text box and its button, with space between them */
 .field-row {
     display: flex;

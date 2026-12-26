@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Hazard Map</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/lib/leaflet/leaflet.css" />
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600&display=swap" />
     <link rel="stylesheet" href="/css/site.css" />
@@ -89,7 +89,7 @@
 
         </div>
     </section>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/lib/leaflet/leaflet.js"></script>
 
     <script>
                                                         // The map
@@ -187,7 +187,7 @@
                                                             label.textContent = place.matchedAddress;   // plain text only, never HTML
 
                                                             pin = L.marker([place.latitude, place.longitude]).addTo(map);
-                                                            pin.bindPopup(label).openPopup();
+                                                            pin.bindPopup(label);
 
                                                             map.setView([place.latitude, place.longitude], 9);
                                                             addressStatus.textContent = 'Found: ' + place.matchedAddress;
@@ -243,7 +243,7 @@
                                                                     + '\nDepth: ' + quake.depthKm + ' km (' + quake.depthMiles + ' miles)';
 
                                                                 // Remember the circle, so the list can find it later
-                                                                quake.circle = L.circleMarker([quake.latitude, quake.longitude], { radius: quake.magnitude * 4 }).addTo(quakeLayer).bindPopup(label);
+                                                                quake.circle = L.circleMarker([quake.latitude, quake.longitude], { radius: quake.magnitude * 4, color: '#17415c' }).addTo(quakeLayer).bindPopup(label);
                                                             }
 
                                                             // The 3 strongest earthquakes, as a clickable list
@@ -296,9 +296,9 @@
                                                                 const label = document.createElement('div');
                                                                 label.style.whiteSpace = 'pre-line';
                                                                 label.textContent = landslide.place + '\nRisk: ' + landslide.risk;
-                                                                let color = 'green';
-                                                                if (landslide.risk === 'High') color = 'red';
-                                                                if (landslide.risk === 'Medium') color = 'orange';
+                                                                let color = '#cf9670';   // Low: light copper
+                                                                if (landslide.risk === 'High') color = '#7a2e12';     // very dark copper
+                                                                if (landslide.risk === 'Medium') color = '#b0673f';   // copper
                                                                 L.circleMarker([landslide.latitude, landslide.longitude], { radius: 12, color: color }).addTo(landslideLayer).bindPopup(label);
                                                             }
 
