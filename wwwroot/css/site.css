@@ -1,0 +1,268 @@
+/* Colors: taken from the Mount St. Helens photo */
+:root {
+    --lake: #10222f;      /* dark water: menu, main button, headings */
+    --slate: #4d606e;     /* borders of the focused box */
+    --haze: #e6ebee;      /* a button under the mouse */
+    --snow: #ffffff;      /* text and the main button */
+    --mist: rgba(255, 255, 255, 0.75);     /* quiet text */
+    --line: rgba(255, 255, 255, 0.2);      /* thin borders */
+    --glass: rgba(16, 34, 47, 0.72);       /* dark see-through panels */
+    --copper: #b0673f;    /* one warm accent, used very little */
+    --copper-deep: #8f5030;   /* main buttons: Ask Claude, Open the map */
+}
+
+body {
+    margin: 0;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 1.0625rem;
+    color: var(--snow);
+    background-color: var(--lake);
+}
+
+/* The same photo behind the Map and About pages, but very dark */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(rgba(12, 26, 37, 0.72), rgba(12, 26, 37, 0.88)), url('/images/st-helens.jpg') center 35% / cover;
+}
+
+h1, h2, .site-name {
+    font-family: 'Source Serif 4', serif;
+    font-weight: 600;
+}
+
+/* ---------- Menu ---------- */
+.site-menu {
+    height: 64px;
+    background-color: var(--lake);
+}
+
+.site-name {
+    font-size: 1.3rem;
+    color: var(--snow);
+}
+
+.site-menu a {
+    padding: 4px 0;
+    color: rgba(255, 255, 255, 0.75);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+
+    .site-menu a:hover {
+        color: var(--snow);
+    }
+
+    .site-menu a.active {
+        color: var(--snow);
+        border-bottom-color: var(--copper);
+    }
+
+/* ---------- Buttons and text boxes ---------- */
+.btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.btn-quiet {
+    color: var(--snow);
+    background-color: transparent;
+    border-color: rgba(255, 255, 255, 0.45);
+}
+
+    .btn-quiet:hover {
+        color: var(--snow);
+        background-color: rgba(255, 255, 255, 0.12);
+        border-color: var(--snow);
+    }
+
+.btn-main {
+    color: var(--snow);
+    background-color: var(--copper-deep);
+}
+
+    .btn-main:hover {
+        color: var(--snow);
+        background-color: var(--copper);
+    }
+
+.btn:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+.form-label {
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.form-control {
+    padding: 8px 12px;
+    color: var(--snow);
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.3);
+    border-radius: 6px;
+}
+
+    .form-control:focus {
+        color: var(--snow);
+        background-color: rgba(255, 255, 255, 0.12);
+        border-color: var(--snow);
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.15);
+    }
+
+    .form-control::placeholder {
+        color: rgba(255, 255, 255, 0.6);
+    }
+
+/* The text box and its button, with space between them */
+.field-row {
+    display: flex;
+    gap: 10px;
+}
+
+    /* Same width for all buttons, so the text boxes end at the same place */
+    .field-row .btn {
+        min-width: 8.5rem;
+    }
+
+.form-check-input:checked {
+    background-color: var(--copper);
+    border-color: var(--copper);
+}
+
+/* ---------- Home ---------- */
+#homeSection {
+    position: relative;
+    min-height: calc(100vh - 64px);
+    background-color: var(--lake);
+    background-image: url('/images/st-helens.jpg');
+    background-size: cover;
+    background-position: center 35%;
+}
+
+#homeBox {
+    position: absolute;
+    left: 5%;
+    bottom: 9%;
+    width: 90%;
+    max-width: 500px;
+    padding: 32px;
+    border-radius: 10px;
+    color: var(--snow);
+    background-color: var(--glass);
+    backdrop-filter: blur(8px);
+}
+
+    #homeBox h1 {
+        margin-bottom: 16px;
+        font-size: 2.1rem;
+        line-height: 1.2;
+        text-wrap: balance;
+    }
+
+    #homeBox .note {
+        font-size: 0.95rem;
+        color: var(--mist);
+    }
+
+#photoCredit {
+    position: absolute;
+    right: 16px;
+    bottom: 10px;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* ---------- Map page ---------- */
+.panel {
+    padding: 24px;
+    background-color: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.status {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    color: var(--mist);
+}
+
+/* The results: a thin line above each part, and nothing when it is empty */
+#quakeStatus, #landslideStatus, #askAnswer {
+    margin: 20px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+#quakeStatus, #landslideStatus {
+    font-weight: 600;
+}
+
+#askAnswer {
+    white-space: pre-line;
+}
+
+    .status:empty, #quakeStatus:empty, #quakeList:empty, #landslideStatus:empty, #askAnswer:empty {
+        display: none;
+    }
+
+#quakeList {
+    margin: 8px 0 0;
+    padding-left: 22px;
+}
+
+    #quakeList li {
+        padding: 3px 0;
+    }
+
+    #quakeList .btn {
+        color: var(--snow) !important;   /* stronger than Bootstrap's text-dark */
+        white-space: normal;
+    }
+
+#map {
+    height: calc(100vh - 160px);
+    min-height: 420px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+/* 257px: no white lines between the tiles. filter: softer map colors, so the circles stand out */
+.leaflet-container img.leaflet-tile {
+    width: 257px !important;
+    height: 257px !important;
+    mix-blend-mode: normal;
+}
+
+.leaflet-tile-pane {
+    filter: saturate(0.5) brightness(0.92);
+}
+
+.leaflet-container {
+    font-family: inherit;
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 991px) {
+    #map {
+        height: 65vh;
+    }
+
+    #homeBox {
+        padding: 24px;
+        bottom: 60px;
+    }
+
+        #homeBox h1 {
+            font-size: 1.7rem;
+        }
+}
+
+/* The browser puts a black line around the map when #map opens; use a soft line instead */
+#map:focus {
+    outline: none;
+    border-color: var(--slate);
+}
