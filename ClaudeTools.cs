@@ -24,6 +24,7 @@ public static class ClaudeTools
         "Always say that the landslide data is SAMPLE data, not real data. " +
         "Never say that an address is safe or not at risk, especially for landslides, because our landslide tool uses only sample data. " +
         "If there are more than 3 earthquakes, give the total number and describe only the first 3 in the list, in the same order. The list starts with the strongest one. " +
+        "If the user names a place without a street address, like a mountain or a city, you may use its approximate coordinates. Then say that the location is approximate. " +
         "Write in plain text, in short and simple sentences. Do not use Markdown.";
     // Added to every answer by my code, not by Claude
     private const string safetyNote = "This is a demo, and it does not replace an inspection by a professional.";
@@ -166,6 +167,9 @@ public static class ClaudeTools
             // 3. TODO Sharmin: if Claude did NOT ask for a tool, return the answer
             if (result.StopReason != "tool_use")
             {
+                // A tool gave data, but no address was found: the location came from Claude's memory
+                if (askResult.Place == null && askResult.Sources.Count > 0)
+                    answer += "\n\nThe location is approximate, because it did not come from an address search.";
                 askResult.Answer = answer + "\n\n" + safetyNote;
                 return askResult;
             }
