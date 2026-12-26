@@ -386,3 +386,43 @@ h1, h2, .site-name {
     text-decoration-color: var(--copper);
     text-underline-offset: 0.2em;
 }
+
+/* Phones: the box gets the full width, and the button goes under it */
+@media (max-width: 575px) {
+    .field-row {
+        flex-direction: column;
+    }
+
+    #photoCredit {
+        left: 20px;
+        right: 20px;
+    }
+}
+
+/* Low screens, for example a rotated phone */
+@media (max-height: 640px) {
+    #homeSection {
+        padding: 24px 5% 56px;
+    }
+
+    #homeBox {
+        position: static;
+        width: auto;
+    }
+
+    #map {
+        height: 85vh;
+    }
+}
+
+/* Small phones: the menu stays on one line */
+@media (max-width: 400px) {
+    .site-menu .gap-4 {
+        gap: 0.9rem !important;
+    }
+
+    .site-menu a {
+        font-size: 1rem;
+        white-space: nowrap;
+    }
+}
