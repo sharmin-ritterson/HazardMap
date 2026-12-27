@@ -170,6 +170,20 @@ h1, h2, .site-name {
     border-color: var(--copper);
 }
 
+/* The switch after a tap: a soft copper ring, not Bootstrap's blue */
+.form-check-input:focus {
+    border-color: var(--copper);
+    box-shadow: 0 0 0 3px rgba(176, 103, 63, 0.35);
+}
+
+/* The switch when it is off: dark and quiet, with a soft white dot */
+.form-switch .form-check-input:not(:checked) {
+    background-color: transparent;
+    border-color: var(--mist);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%28255, 255, 255, 0.75%29'/%3e%3c/svg%3e");
+}
+
+
 /* ---------- Home ---------- */
 #homeSection {
     position: relative;
@@ -350,7 +364,9 @@ h1, h2, .site-name {
 /* ---------- Phone ---------- */
 @media (max-width: 991px) {
     #map {
-        height: 65vh;
+        height: 55vh;
+        min-height: 300px;
+        margin: 0 20px;
     }
 
     #homeBox {
@@ -397,6 +413,18 @@ h1, h2, .site-name {
         left: 20px;
         right: 20px;
     }
+
+    .leaflet-popup-content {
+        min-width: 200px;
+        max-width: 200px;
+        margin: 12px 32px 12px 14px;
+        font-size: 0.85rem;
+        line-height: 1.4;
+    }
+
+        .leaflet-popup-content div::first-line {
+            font-size: 1rem;
+        }
 }
 
 /* Low screens, for example a rotated phone */
@@ -411,7 +439,9 @@ h1, h2, .site-name {
     }
 
     #map {
-        height: 85vh;
+        height: 75svh;
+        min-height: 180px;
+        margin: 0 40px;
     }
 }
 

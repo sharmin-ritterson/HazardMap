@@ -158,7 +158,7 @@
                                                                 // The map
                                                                 const washington = [[45.5, -124.9], [49.0, -116.9]];   // southwest corner, northeast corner
                                                                 const map = L.map('map', { zoomSnap: 0.25 }).fitBounds(washington);
-
+        map.zoomControl.setPosition('bottomleft');
                                                                 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                                                                     maxZoom: 19,
                                                                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -320,8 +320,8 @@
                                                                         button.textContent = 'Magnitude ' + quake.magnitude + ', ' + quake.place;
                                                                         button.className = 'btn btn-sm btn-link text-dark text-start p-0';
                                                                         button.addEventListener('click', () => {
-                                                                            // TODO Sharmin: open the popup of this earthquake's circle
                                                                             quake.circle.openPopup();
+                                                                            document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                                                                         });
 
                                                                         const item = document.createElement('li');
@@ -379,6 +379,7 @@
                                                                         button.className = 'btn btn-sm btn-link text-dark text-start p-0';
                                                                         button.addEventListener('click', () => {
                                                                             landslide.circle.openPopup();
+                                                                            document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                                                                         });
 
                                                                         const item = document.createElement('li');
