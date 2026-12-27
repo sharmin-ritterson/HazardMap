@@ -26,7 +26,7 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/api/landslides/count", () => new { rows = LandslideDatabase.CountRows(), time = DateTime.Now });
     app.MapGet("/api/landslides/all", () => new { areas = LandslideTools.GetAll(), time = DateTime.Now });
     app.MapGet("/api/landslides/near", (double latitude, double longitude) => new { areas = LandslideTools.GetNear(latitude, longitude), time = DateTime.Now });
-
+    app.MapGet("/api/landslides/real", async (double latitude, double longitude) => new { reports = await LandslideReportTools.FindNearAsync(latitude, longitude), time = DateTime.Now });
     // Helper to make a new key (for me, the developer)
     app.MapGet("/api/newkey", () => { var key = KeyTools.NewKey(); return new { key, hash = KeyTools.Hash(key) }; });
 }
@@ -94,8 +94,8 @@ app.MapGet("/api/earthquakes", async (double? latitude, double? longitude, HttpR
     }
 });
 
-// Locked: location in -> landslide SAMPLE areas near it
-app.MapGet("/api/landslides", (double? latitude, double? longitude, HttpRequest request) =>
+// Locked: location in -> reported landslides near it
+app.MapGet("/api/landslides", async (double? latitude, double? longitude, HttpRequest request) =>
 {
     string? key = request.Headers["X-Access-Key"];
 
@@ -107,14 +107,15 @@ app.MapGet("/api/landslides", (double? latitude, double? longitude, HttpRequest 
 
     try
     {
-        List<LandslideArea> areas = LandslideTools.GetNear(latitude.Value, longitude.Value);
+        List<LandslideReport> reports = await LandslideReportTools.FindNearAsync(latitude.Value, longitude.Value);
+        int closeCount = reports.Count(report => report.DistanceMiles <= 5);
 
-        return Results.Ok(new { count = areas.Count, areas = areas });   // 200
+        return Results.Ok(new { count = reports.Count, closeCount = closeCount, reports = reports });   // 200
     }
     catch (Exception)
     {
-        // The database file could not be read. Short safe message, no details.
-        return Results.Json(new { message = "The landslide data could not be read." }, statusCode: 500);
+        // The landslide service is down or too slow. Short safe message, no details.
+        return Results.Json(new { message = "The landslide service did not answer. Try again." }, statusCode: 502);
     }
 });
 

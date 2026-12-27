@@ -21,13 +21,14 @@ public static class ClaudeTools
         "You answer questions about earthquakes and landslides in Washington State. " +
         "Use only facts from the tool results. Do not add facts from general knowledge. " +
         "If a tool returns no data, say clearly that our app has no data for it. " +
-        "Always say that the landslide data is SAMPLE data, not real data. " +
-        "Never say that an address is safe or not at risk, especially for landslides, because our landslide tool uses only sample data. " +
+         "For landslides, give the number within 20 miles and within 5 miles, and describe only the 3 closest reports. " +
+        "Never give a landslide risk level like high, medium or low, because the data does not have one. " +
+        "Never say that an address is safe or not at risk, because the list has only reported landslides, and some landslides are never reported. " +
         "If there are more than 3 earthquakes, give the total number and describe only the first 3 in the list, in the same order. The list starts with the strongest one. " +
         "If the user names a place without a street address, like a mountain or a city, you may use its approximate coordinates. Then say that the location is approximate. " +
         "Write in plain text, in short and simple sentences. Do not use Markdown.";
     // Added to every answer by my code, not by Claude
-    private const string safetyNote = "This is a demo, and it does not replace an inspection by a professional.";
+    private const string safetyNote = "These are facts from public data, not a professional opinion. Before you decide about a home, please ask a licensed geologist.";
     // The menu: the tools that Claude can ask for
     private static readonly object[] tools = new object[]
     {
@@ -63,7 +64,10 @@ public static class ClaudeTools
         new
         {
             name = "get_landslide_areas",
-            description = "Finds landslide areas near a location in Washington State. Gives back the place name, location and risk level (High, Medium or Low) of each area. This is SAMPLE data for a demo, not real data. Needs a latitude and a longitude.",
+            description = "This tool finds real landslide reports near a location in Washington State. " +
+                          "It gives back the number of reports within 20 miles and within 5 miles, and the 5 closest reports. " +
+                          "Each report has the place, date, damage, distance in miles, and who reported it. " +
+                          "The data does not have a risk level. The tool needs a latitude and a longitude.",
             input_schema = new
             {
                 type = "object",
@@ -110,9 +114,10 @@ public static class ClaudeTools
             double latitude = input.GetProperty("latitude").GetDouble();
             double longitude = input.GetProperty("longitude").GetDouble();
             askResult.ApproximatePlace ??= new GeocodeResult { MatchedAddress = "approximate location", Latitude = latitude, Longitude = longitude };
-            List<LandslideArea> landslides = LandslideTools.GetNear(latitude, longitude);
-            askResult.Sources.Add("Landslides: SAMPLE data for this demo, not real data");
-            return JsonSerializer.Serialize(new { count = landslides.Count, landslides = landslides });
+            List<LandslideReport> reports = await LandslideReportTools.FindNearAsync(latitude, longitude);
+            int closeCount = reports.Count(report => report.DistanceMiles <= 5);
+            askResult.Sources.Add("Landslides: Washington Geological Survey, reported landslides since late 2015 (Washington only, within 20 miles)");
+            return JsonSerializer.Serialize(new { countWithin20Miles = reports.Count, countWithin5Miles = closeCount, closestReports = reports.Take(5) });
         }
 
         return "Unknown tool.";

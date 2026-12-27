@@ -241,21 +241,21 @@ h1, h2, .site-name {
     white-space: pre-line;
 }
 
-    .status:empty, #quakeStatus:empty, #quakeList:empty, #landslideStatus:empty, #askAnswer:empty {
-        display: none;
-    }
+.status:empty, #quakeStatus:empty, #quakeList:empty, #landslideStatus:empty, #landslideList:empty, #askAnswer:empty {
+    display: none;
+}
 
-#quakeList {
+#quakeList, #landslideList {
     margin: 8px 0 0;
     padding-left: 22px;
 }
 
-    #quakeList li {
+    #quakeList li, #landslideList li {
         padding: 3px 0;
     }
 
-    #quakeList .btn {
-        color: var(--snow) !important;   /* stronger than Bootstrap's text-dark */
+    #quakeList .btn, #landslideList .btn {
+        color: var(--snow) !important; /* stronger than Bootstrap's text-dark */
         white-space: normal;
     }
 

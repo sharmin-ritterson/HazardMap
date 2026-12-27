@@ -26,7 +26,7 @@
             <p>Many people learn about earthquake and landslide risk only after the damage is done. I built this site to help people ask the right questions earlier.</p>
             <p>To use the map, <a href="#site">contact me for a key</a>, or use the key I gave you.</p>
             <a href="#map" class="btn btn-main mb-4">Open the map</a>
-            <p class="note mb-0">This is a learning project and does not replace a professional inspection. Landslide data is sample data for now.</p>
+            <p class="note mb-0">This is a learning project and does not replace a professional inspection. Landslide data shows reported landslides only, so some landslides may be missing.</p>
         </div>
         <small id="photoCredit">Mount St. Helens and Spirit Lake, May 19, 1982. Photo: Lyn Topinka, USGS</small>
     </section>
@@ -59,7 +59,7 @@
                 <li>Live earthquakes from the USGS: the last 30 days, magnitude 1.5 or more, within 100 km</li>
                 <li>Address search in Washington State</li>
                 <li>Questions in plain English, answered by Claude, with sources</li>
-                <li>Landslides are still sample data, not real data</li>
+                <li>Real landslide reports from the Washington Geological Survey: since late 2015, within 20 miles</li>
             </ul>
 
             <h2 class="h4 mt-4">How this site is protected</h2>
@@ -71,11 +71,18 @@
                 <li>The database uses SQL parameters, so nobody can add their own commands.</li>
                 <li>The connection is encrypted with https.</li>
                 <li>My own code adds the safety note to every answer, not the AI.</li>
-                <li>The site does not save your questions. They go to Claude for the answer, and an address goes to the US Census to find its location.</li>
+                <li>The site does not save your questions. They go to Claude for the answer. An address goes to the US Census to find its location, and that location goes to the earthquake and landslide services.</li>
             </ul>
 
             <h2 class="h4 mt-4">Coming next</h2>
-            <p>Real landslide reports from the Washington Geological Survey.</p>
+            <ul>
+                <li>Current weather</li>
+                <li>Landslide hazard areas mapped by geologists, shown as shapes on the map</li>
+                <li>Live space weather (solar storms)</li>
+                <li>Lahar (volcanic mudflow) zones around Mount Rainier</li>
+                <li>Radon zones: where radioactive gas from the ground is more likely in homes</li>
+                <li>More places: Oregon, California, Alaska, and the Yellowstone volcano area</li>
+            </ul>
 
             <p class="mt-4 mb-0"><small>Version 1.0. © 2026–2027 Sharmin Ritterson. Built with Claude as a learning partner. Whistling by Baby.</small></p>
 
@@ -115,7 +122,9 @@
 
                     <div id="quakeStatus"></div>
                     <ol id="quakeList"></ol>
-                    <div id="landslideStatus"></div>
+                    <div id="landslideStatus">
+                    </div>
+                    <ol id="landslideList"></ol>
                     <p id="askAnswer"></p>
                 </div>
 
@@ -130,13 +139,13 @@
                     </div>
                     <div class="form-check form-switch mb-0">
                         <input id="landslideSwitch" class="form-check-input" type="checkbox" checked />
-                        <label for="landslideSwitch" class="form-check-label">Landslides (sample)</label>
+                        <label for="landslideSwitch" class="form-check-label">Landslides</label>
                     </div>
                 </div>
                 <!-- The legend -->
                 <div class="legend">
                     <span>Earthquake: weaker <i class="dot quake small"></i><i class="dot quake big"></i> stronger</span>
-                    <span>Landslide risk: <i class="dot low"></i> Low <i class="dot medium"></i> Medium <i class="dot high"></i> High</span>
+                    <span>Reported landslide <i class="dot medium"></i></span>
                 </div>
                 <div id="map"></div>
             </div>
@@ -217,7 +226,7 @@
                                                                     landslideStatus.textContent = '';
                                                                     askAnswer.textContent = '';
                                                                     document.getElementById('quakeList').textContent = '';
-
+                                                                    document.getElementById('landslideList').textContent = '';
                                                                     quakeLayer.clearLayers();
                                                                     landslideLayer.clearLayers();
 
@@ -321,7 +330,6 @@
                                                                     }
                                                                 }
 
-                                                                // The landslide SAMPLE areas
                                                                 const landslideStatus = document.getElementById('landslideStatus');
                                                                 const landslideLayer = L.layerGroup().addTo(map);
 
@@ -343,22 +351,40 @@
                                                                     }
 
                                                                     const data = await response.json();
-                                                                    landslideStatus.textContent = 'Landslide SAMPLE areas found: ' + data.count;
+                                                                    landslideStatus.textContent = 'Landslides reported within 20 miles: ' + data.count + ' (' + data.closeCount + ' of them within 5 miles)';
                                                                     if (data.count === 0) {
-                                                                        landslideStatus.textContent = 'No landslide sample data near this address. This does not mean it is safe.';
+                                                                        landslideStatus.textContent = 'No landslides reported within 20 miles since late 2015. This does not mean it is safe.';
                                                                     }
                                                                     landslideLayer.clearLayers();
 
-                                                                    for (const landslide of data.areas) {
+                                                                    for (const landslide of data.reports) {
                                                                         const label = document.createElement('div');
                                                                         label.style.whiteSpace = 'pre-line';
-                                                                        label.textContent = 'Landslide\n' + landslide.place + '\nRisk: ' + landslide.risk;
-                                                                        let color = '#cf9670';   // Low: light copper
-                                                                        if (landslide.risk === 'High') color = '#7a2e12';     // very dark copper
-                                                                        if (landslide.risk === 'Medium') color = '#b0673f';   // copper
-                                                                        L.circleMarker([landslide.latitude, landslide.longitude], { radius: 12, color: color, fillOpacity: 0.55 }).addTo(landslideLayer).bindPopup(label);
+                                                                        label.textContent = 'Landslide\n' + (landslide.place || 'Place not named')
+                                                                            + '\n' + landslide.date
+                                                                            + '\nDamage: ' + (landslide.damage || 'not described')
+                                                                            + '\nDistance: ' + landslide.distanceMiles + ' miles'
+                                                                            + '\nReported by: ' + landslide.source;
+                                                                        landslide.circle = L.circleMarker([landslide.latitude, landslide.longitude], { radius: 7, color: '#b0673f', fillOpacity: 0.55 }).addTo(landslideLayer).bindPopup(label);
                                                                     }
+                                                                    // The 3 closest landslides, as a clickable list
+                                                                    const landslideList = document.getElementById('landslideList');
+                                                                    landslideList.textContent = '';   // remove the old list
 
+                                                                    const closest = data.reports.slice(0, 3);
+
+                                                                    for (const landslide of closest) {
+                                                                        const button = document.createElement('button');
+                                                                        button.textContent = (landslide.place || 'Place not named') + ', ' + landslide.distanceMiles + ' miles';
+                                                                        button.className = 'btn btn-sm btn-link text-dark text-start p-0';
+                                                                        button.addEventListener('click', () => {
+                                                                            landslide.circle.openPopup();
+                                                                        });
+
+                                                                        const item = document.createElement('li');
+                                                                        item.append(button);
+                                                                        landslideList.append(item);
+                                                                    }
                                                                 }
 
 
