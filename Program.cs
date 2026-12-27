@@ -5,7 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
 var app = builder.Build();
 
-LandslideDatabase.CreateIfMissing();
+
 QuestionLimit.CreateIfMissing();    
 
 // The daily question limit: appsettings.json has 20, appsettings.Development.json (my laptop) has 100
@@ -23,9 +23,6 @@ app.MapGet("/api/hello", () => new { message = "Hello from the kitchen", time = 
 // For learning and testing: these exist only on my laptop
 if (app.Environment.IsDevelopment())
 {
-    app.MapGet("/api/landslides/count", () => new { rows = LandslideDatabase.CountRows(), time = DateTime.Now });
-    app.MapGet("/api/landslides/all", () => new { areas = LandslideTools.GetAll(), time = DateTime.Now });
-    app.MapGet("/api/landslides/near", (double latitude, double longitude) => new { areas = LandslideTools.GetNear(latitude, longitude), time = DateTime.Now });
     app.MapGet("/api/landslides/real", async (double latitude, double longitude) => new { reports = await LandslideReportTools.FindNearAsync(latitude, longitude), time = DateTime.Now });
     // Helper to make a new key (for me, the developer)
     app.MapGet("/api/newkey", () => { var key = KeyTools.NewKey(); return new { key, hash = KeyTools.Hash(key) }; });

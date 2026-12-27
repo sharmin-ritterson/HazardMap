@@ -141,7 +141,7 @@ public static class ClaudeTools
             var requestBody = new
             {
                 model = "claude-haiku-5-5",
-                max_tokens = 1024,
+                max_tokens = 2048,
                 system = systemPrompt,
                 tools = tools,
                 messages = messages
@@ -177,7 +177,7 @@ public static class ClaudeTools
                 // A tool gave data, but no address was found: the location came from Claude's memory
                 if (askResult.Place == null && askResult.Sources.Count > 0)
                     answer += "\n\nThe location is approximate, because it did not come from an address search.";
-                askResult.Answer = answer + "\n\n" + safetyNote;
+                askResult.Answer = answer.Replace("**", "") + "\n\n" + safetyNote;
                 return askResult;
             }
             // 4. Add Claude's message to the conversation, exactly as it came back

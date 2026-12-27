@@ -7,7 +7,7 @@ public static class QuestionLimit
 {
     public static void CreateIfMissing()
     {
-        using var connection = new SqliteConnection(LandslideDatabase.ConnectionString);
+        using var connection = new SqliteConnection(QuestionCountDatabase.ConnectionString);
         connection.Open();
 
         using var create = connection.CreateCommand();
@@ -28,7 +28,7 @@ public static class QuestionLimit
         DateTimeOffset pacificTime = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "America/Los_Angeles");
         string today = pacificTime.ToString("yyyy-MM-dd");
 
-        using var connection = new SqliteConnection(LandslideDatabase.ConnectionString);
+        using var connection = new SqliteConnection(QuestionCountDatabase.ConnectionString);
         connection.Open();
 
         using var command = connection.CreateCommand();
