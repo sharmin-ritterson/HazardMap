@@ -86,19 +86,25 @@ public static class ClaudeTools
             }
         }
     };
+
+    // The names of the tools, taken from the menu
+    private static readonly string toolNames = string.Join(", ",
+        JsonSerializer.SerializeToElement(tools).EnumerateArray().Select(tool => tool.GetProperty("name").GetString()));
+
     // The kitchen: runs the tool that Claude asked for and returns the result as JSON text
-    private static async Task<string> RunToolAsync(string? name, JsonElement input, AskResult askResult)
+    private static async Task<string> RunToolAsync(string? name, JsonElement input, AskResult askResult, Func<string, Task> report)
     {
         if (name == "geocode_address")
         {
             string address = input.GetProperty("address").GetString() ?? "";
+            await report("[Our app] Asking the US Census Geocoder for the location.");
             GeocodeResult? place = await GeocodeTools.FindAsync(address);
 
             if (place == null)
                 return "Address not found.";
             if (place.State != "WA")
                 return "This demo covers Washington only.";
-
+            await report($"[Our app] Found: {place.Latitude:F4}, {place.Longitude:F4}. It is in Washington.");
             askResult.Place = place;
             askResult.Sources.Add("Address location: US Census Geocoder");
             return JsonSerializer.Serialize(place);
@@ -111,6 +117,7 @@ public static class ClaudeTools
             askResult.ApproximatePlace ??= new GeocodeResult { MatchedAddress = "approximate location", Latitude = latitude, Longitude = longitude };
             List<Earthquake> quakes = await EarthquakeTools.FindNearAsync(latitude, longitude);
             quakes = quakes.OrderByDescending(quake => quake.Magnitude).ToList();   // strongest first; in a tie, the newest first
+            await report($"[Our app] USGS sent {quakes.Count} earthquakes. Sorted, strongest first.");
             askResult.Sources.Add("Earthquakes: USGS Earthquake Catalog (last 30 days, within 100 km)");
             return JsonSerializer.Serialize(new { count = quakes.Count, strongestEarthquakes = quakes.Take(10) });
         }
@@ -121,7 +128,8 @@ public static class ClaudeTools
             double longitude = input.GetProperty("longitude").GetDouble();
             askResult.ApproximatePlace ??= new GeocodeResult { MatchedAddress = "approximate location", Latitude = latitude, Longitude = longitude };
             List<LandslideReport> reports = await LandslideReportTools.FindNearAsync(latitude, longitude);
-            int closeCount = reports.Count(report => report.DistanceMiles <= 5);
+            int closeCount = reports.Count(item => item.DistanceMiles <= 5);
+            await report($"[Our app] The Washington Geological Survey sent " + reports.Count + " landslides within 20 miles, " + closeCount + " of them within 5 miles.");
             askResult.Sources.Add("Landslides: Washington Geological Survey, reported landslides since late 2015 (Washington only, within 20 miles)");
             return JsonSerializer.Serialize(new { countWithin20Miles = reports.Count, countWithin5Miles = closeCount, closestReports = reports.Take(5) });
         }
@@ -129,7 +137,7 @@ public static class ClaudeTools
         return "Unknown tool.";
     }
 
-    public static async Task<AskResult> AskAsync(string question)
+    public static async Task<AskResult> AskAsync(string question, Func<string, Task> report)
     {
         var askResult = new AskResult();   // the empty tray
         string? apiKey = Environment.GetEnvironmentVariable("CLAUDE_STEP1_API_KEY");
@@ -140,9 +148,10 @@ public static class ClaudeTools
         var messages = new List<object> { new { role = "user", content = question } };
 
         const int maxRounds = 5;   // safety limit, so we never loop (and pay) forever
-
+        await report($"[Our app] The tools for Claude: {toolNames}");
         for (int round = 1; round <= maxRounds; round++)
-        {
+        { 
+            await report($"[Our app] Round {round}: sending Claude the rules, {tools.Length} tools and {messages.Count} message(s).");
             // 1. Send the menu and the whole conversation
             var requestBody = new
             {
@@ -168,6 +177,8 @@ public static class ClaudeTools
                 throw new InvalidOperationException("Could not read Claude's response.");
 
             Console.WriteLine($"Round {round}: {result.StopReason}, {result.Usage.InputTokens} tokens in, {result.Usage.OutputTokens} out");
+            string step = result.StopReason == "tool_use" ? "I need more facts." : "I have the answer.";
+            await report($"[Claude] Round {round}: {step}");
 
             // 2. Collect the text from this round
             string answer = "";
@@ -184,6 +195,7 @@ public static class ClaudeTools
                 if (askResult.Place == null && askResult.Sources.Count > 0)
                     answer += "\n\nThe location is approximate, because it did not come from an address search.";
                 askResult.Answer = answer.Replace("**", "") + "\n\n" + safetyNote;
+                await report("[Our app] Added the safety note. The answer is on the page.");
                 return askResult;
             }
             // 4. Add Claude's message to the conversation, exactly as it came back
@@ -198,9 +210,10 @@ public static class ClaudeTools
                 if (block.Type != "tool_use") continue;
 
                 Console.WriteLine($"  Tool: {block.Name}");
+                await report($"[Claude] Please run {block.Name}.");
                 try
                 {
-                    string info = await RunToolAsync(block.Name, block.Input!.Value, askResult);
+                    string info = await RunToolAsync(block.Name, block.Input!.Value, askResult, report);
                     toolResults.Add(new { type = "tool_result", tool_use_id = block.Id, content = info });
                 }
                 catch (Exception ex)

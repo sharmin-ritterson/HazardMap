@@ -137,7 +137,7 @@ app.MapPost("/api/ask", async (AskRequest body, HttpRequest request) =>
 
     try
     {
-        AskResult result = await ClaudeTools.AskAsync(body.Question);
+        AskResult result = await ClaudeTools.AskAsync(body.Question, line => { Console.WriteLine(line); return Task.CompletedTask; });
 
         return Results.Ok(result);   // 200
     }
