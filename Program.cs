@@ -19,7 +19,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 // Open to everyone
-app.MapGet("/api/hello", () => new { message = "Hello from the kitchen", time = DateTime.Now });
+app.MapGet("/api/hello", () => new { message = "Hello from the kitchen", version = typeof(Program).Assembly.GetName().Version?.ToString(3), time = DateTime.Now });
 // For learning and testing: these exist only on my laptop
 if (app.Environment.IsDevelopment())
 {

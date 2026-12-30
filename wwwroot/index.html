@@ -88,7 +88,7 @@
                 <li>More places: Oregon, California, Alaska, and the Yellowstone volcano area</li>
             </ul>
 
-            <p class="mt-4 mb-0"><small>Version 1.0. © 2026–2027 Sharmin Ritterson. Built with Claude as a learning partner. Whistling by Baby.</small></p>
+            <p class="mt-4 mb-0"><small>Version 1.1.0. © 2026–2027 Sharmin Ritterson. Built with Claude as a learning partner. Whistling by Baby.</small></p>
 
         </div>
     </section>
@@ -152,7 +152,7 @@
                     <span>Earthquake: weaker <i class="dot quake small"></i><i class="dot quake big"></i> stronger</span>
                     <span>Reported landslide <i class="dot medium"></i></span>
                 </div>
-                <div id="map"></div>
+                <div id="mapBox"></div>
             </div>
 
         </div>
@@ -162,7 +162,7 @@
     <script>
         // The map
         const washington = [[45.5, -124.9], [49.0, -116.9]];   // southwest corner, northeast corner
-        const map = L.map('map', { zoomSnap: 0.25 }).fitBounds(washington);
+        const map = L.map('mapBox', { zoomSnap: 0.25 }).fitBounds(washington);
         map.zoomControl.setPosition('bottomleft');
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
@@ -321,7 +321,7 @@
                 button.className = 'btn btn-sm btn-link text-dark text-start p-0';
                 button.addEventListener('click', () => {
                     quake.circle.openPopup();
-                    document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    document.getElementById('mapBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 });
 
                 const item = document.createElement('li');
@@ -379,7 +379,7 @@
                 button.className = 'btn btn-sm btn-link text-dark text-start p-0';
                 button.addEventListener('click', () => {
                     landslide.circle.openPopup();
-                    document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    document.getElementById('mapBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 });
 
                 const item = document.createElement('li');

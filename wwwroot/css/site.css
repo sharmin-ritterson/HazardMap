@@ -273,7 +273,7 @@ h1, h2, .site-name {
         white-space: normal;
     }
 
-#map {
+#mapBox {
     height: calc(100vh - 196px);
     min-height: 420px;
     border: 1px solid var(--line);
@@ -363,7 +363,7 @@ h1, h2, .site-name {
 
 /* ---------- Phone ---------- */
 @media (max-width: 991px) {
-    #map {
+    #mapBox {
         height: 55vh;
         min-height: 300px;
         margin: 0 20px;
@@ -380,7 +380,7 @@ h1, h2, .site-name {
 }
 
 /* The browser puts a black line around the map when #map opens; use a soft line instead */
-#map:focus {
+#mapBox:focus {
     outline: none;
     border-color: var(--slate);
 }
@@ -438,7 +438,7 @@ h1, h2, .site-name {
         width: auto;
     }
 
-    #map {
+    #mapBox {
         height: 75svh;
         min-height: 180px;
         margin: 0 40px;
