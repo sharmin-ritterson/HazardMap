@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="/lib/leaflet/leaflet.css" />
 
-    <link rel="stylesheet" href="/css/site.css?v=1.1.1" />
+    <link rel="stylesheet" href="/css/site.css?v=1.2.1" />
 </head>
 <body>
     <nav class="site-menu navbar px-4 py-0">
@@ -28,7 +28,7 @@
         <div id="homeBox">
             <h1>Know the ground before you buy the house.</h1>
             <p>Many people learn about earthquake and landslide risk only after the damage is done. I built this site to help people ask the right questions earlier.</p>
-            <p>To use the map, <a href="#site">contact me for a key</a>, or use the key I gave you.</p>
+            <p><a href="#map">Try the map</a> with one free question a day, no key needed. For more questions, <a href="#site">ask me for a free key</a>.</p>
             <a href="#map" class="btn btn-main mb-4">Open the map</a>
             <p class="note mb-0">This is a learning project and does not replace a professional inspection. Landslide data shows reported landslides only, so some landslides may be missing.</p>
         </div>
@@ -57,7 +57,7 @@
             <h1 class="h2">About the site</h1>
 
             <h2 class="h4 mt-4">How to get a key</h2>
-            <p>The map needs an access key, because every question to the AI costs a little money. The key is free. Please send me a message on <a href="https://www.linkedin.com/in/sharmin-ritterson-aa271920/" target="_blank" rel="noopener">LinkedIn</a>, and tell me your name, where you work or study, and why you would like to try the app. I read every message myself, and I may not be able to give a key to everyone.</p>
+            <p>You can ask one question a day without a key. For more, you need an access key, because every question to the AI costs a little money. The key is free. Please send me a message on <a href="https://www.linkedin.com/in/sharmin-ritterson-aa271920/" target="_blank" rel="noopener">LinkedIn</a>, and tell me your name, where you work or study, and why you would like to try the app. I read every message myself, and I may not be able to give a key to everyone.</p>
             <h2 class="h4 mt-4">What works today</h2>
             <ul>
                 <li>Live earthquakes from the USGS: the last 30 days, magnitude 1.5 or more, within 100 km</li>
@@ -68,14 +68,15 @@
 
             <h2 class="h4 mt-4">How this site is protected</h2>
             <ul>
-                <li>Every visitor needs their own access key. The server checks it on every request for data.</li>
+                <li>The address search and more than one question a day need an access key. The server checks it every time.</li>
                 <li>The site does not store the keys. It stores only a hash, a one-way fingerprint.</li>
-                <li>Each key can ask 20 questions a day.</li>
+                <li>Each key can ask 20 questions a day. Without a key, it is one question a day, and 50 for all visitors together.</li>
                 <li>The secret key for the AI is not in the code and not in the Docker image.</li>
                 <li>The database uses SQL parameters, so nobody can add their own commands.</li>
                 <li>The connection is encrypted with https.</li>
                 <li>My own code adds the safety note to every answer, not the AI.</li>
                 <li>The site does not save your questions. They go to Claude for the answer. An address goes to the US Census to find its location, and that location goes to the earthquake and landslide services.</li>
+                <li>To count the free questions, the site saves a fingerprint (hash) of your IP address, the day, and the number of questions.</li>
             </ul>
 
             <h2 class="h4 mt-4">Coming next</h2>
@@ -88,7 +89,7 @@
                 <li>More places: Oregon, California, Alaska, and the Yellowstone volcano area</li>
             </ul>
 
-            <p class="mt-4 mb-0"><small>Version 1.1.1. © 2026–2027 Sharmin Ritterson. Built with Claude as a learning partner. Whistling by Baby.</small></p>
+            <p class="mt-4 mb-0"><small>Version 1.2.1. © 2026–2027 Sharmin Ritterson. Built with Claude as a learning partner. Whistling by Baby.</small></p>
 
         </div>
     </section>
@@ -99,7 +100,7 @@
             <!-- Left: the panel -->
             <div class="col-lg-4">
                 <div class="panel">
-                    <label for="keyInput" class="form-label">Access key</label>
+                    <label for="keyInput" class="form-label">Access key (for more questions)</label>
                     <form class="field-row" id="keyForm">
                         <input id="keyInput" type="password" class="form-control" maxlength="64" placeholder="Paste your access key" />
                         <button id="keyButton" class="btn btn-quiet">Check key</button>
@@ -109,9 +110,10 @@
 
                 <div class="panel mt-3">
                     <label for="askInput" class="form-label">Ask a question</label>
+                    <p class="mb-2"><small>No key? You can ask one free question a day. Try this example, or type your own address in Washington.</small></p>
                     <div class="mb-4">
                         <form class="field-row" id="askForm">
-                            <input id="askInput" type="text" class="form-control" maxlength="500" placeholder="Is 600 4th Ave, Seattle at risk?" />
+                            <input id="askInput" type="text" class="form-control" maxlength="500" value="Is 600 4th Ave, Seattle at risk?" />
                             <button id="askButton" class="btn btn-main">
                                 <span id="askSpinner" class="spinner-border spinner-border-sm" hidden></span> Ask Claude
                             </button>
@@ -119,7 +121,7 @@
                         <div id="askStatus" class="status"></div>
                     </div>
 
-                    <label for="addressInput" class="form-label">Or find an address</label>
+                    <label for="addressInput" class="form-label">Or find an address (with a key)</label>
                     <form class="field-row" id="addressForm">
                         <input id="addressInput" type="text" class="form-control" maxlength="100" placeholder="Street, city, WA zip" />
                         <button id="addressButton" class="btn btn-quiet">Find address</button>
@@ -132,8 +134,8 @@
                     <div id="landslideStatus"></div>
                     <ol id="landslideList"></ol>
                     <!-- The live steps of the agentic loop -->
-                    <details id="stepsPanel" hidden>
-                        <summary>Show how it works</summary>
+                    <details id="stepsPanel" open hidden>
+                        <summary>How it works, live</summary>
                         <div class="console">
                             <div class="console-bar">
                                 <span>Hazard Map: live steps</span>
