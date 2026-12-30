@@ -131,6 +131,17 @@
                     <ol id="quakeList"></ol>
                     <div id="landslideStatus"></div>
                     <ol id="landslideList"></ol>
+                    <!-- The live steps of the agentic loop -->
+                    <details id="stepsPanel" hidden>
+                        <summary>Show how it works</summary>
+                        <div class="console">
+                            <div class="console-bar">
+                                <span>Hazard Map: live steps</span>
+                                <span class="console-signs" aria-hidden="true">&#8211;&#9633;&#215;</span>
+                            </div>
+                            <div id="stepsBox"></div>
+                        </div>
+                    </details>
                 </div>
 
             </div>
@@ -233,6 +244,8 @@
             landslideStatus.textContent = '';
             askAnswer.textContent = '';
             askStatus.textContent = '';
+            document.getElementById('stepsBox').textContent = '';
+            document.getElementById('stepsPanel').hidden = true;
             document.getElementById('quakeList').textContent = '';
             document.getElementById('landslideList').textContent = '';
             quakeLayer.clearLayers();
@@ -417,7 +430,23 @@
             }
             if (rest !== '') onLine(JSON.parse(rest));
         }
+        // Adds one line to the steps box
+        function showStep(text) {
+            // The name in the brackets gets its own color
+            const end = text.indexOf(']') + 1;
+            const who = document.createElement('span');
+            who.textContent = text.slice(0, end);   // plain text, never HTML
+            who.className = text.startsWith('[Claude]') ? 'from-claude' : 'from-app';
 
+            const line = document.createElement('div');
+            if (text.includes('sending Claude')) line.className = 'new-round';
+            line.append(who, text.slice(end));
+
+            const stepsBox = document.getElementById('stepsBox');
+            stepsBox.appendChild(line);
+            stepsBox.scrollTop = stepsBox.scrollHeight;   // always show the newest line
+            document.getElementById('stepsPanel').hidden = false;
+        }
         async function askClaude() {
             const key = sessionStorage.getItem('accessKey') || '';
             clearResults();
@@ -437,8 +466,10 @@
 
             let data = {};
             await readLines(response, (item) => {
-                if (item.step) console.log(item.step);   // a step (soon: into the box)
-                else data = item;                        // the last line: the answer
+                if (item.step)
+                    showStep(item.step);  // a step (soon: into the box)
+                else
+                     data = item;                        // the last line: the answer
             });
             askStatus.textContent = '';   // Claude is finished
             if (data.message) {   // an error, also in the middle of the stream
