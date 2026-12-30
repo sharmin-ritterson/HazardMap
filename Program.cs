@@ -6,12 +6,12 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
-// At most 30 requests per minute for each visitor
+// At most 60 requests per minute for each visitor
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy("per-visitor", context => RateLimitPartition.GetFixedWindowLimiter(
         VisitorAddress(context.Request),
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
 
     options.OnRejected = async (context, token) =>
     {
@@ -61,14 +61,9 @@ app.MapGet("/api/secret", (HttpRequest request) =>
     return Results.Ok(new { message = "Welcome. Your key is valid." });
 });
 
-// Locked: address in -> location out
+// Open, with a limit per minute: address in -> location out
 app.MapGet("/api/geocode", async (string? address, HttpRequest request) =>
 {
-    string? key = request.Headers["X-Access-Key"];
-
-    if (!KeyTools.IsValid(key, keyHashes))
-        return Results.Unauthorized();   // 401
-
     if (string.IsNullOrWhiteSpace(address))
         return Results.BadRequest(new { message = "Please type an address." });   // 400
     if (address.Length > 100)
@@ -88,9 +83,9 @@ app.MapGet("/api/geocode", async (string? address, HttpRequest request) =>
         // The Census service is down or too slow. Short safe message, no details.
         return Results.Json(new { message = "The address service did not answer. Try again." }, statusCode: 502);
     }
-});
+}).RequireRateLimiting("per-visitor");
 
-// Locked: location in -> earthquakes near it
+// Open, with a limit per minute: location in -> earthquakes near it
 app.MapGet("/api/earthquakes", async (double? latitude, double? longitude, HttpRequest request) =>
 {
     if (latitude == null || longitude == null)
@@ -109,7 +104,7 @@ app.MapGet("/api/earthquakes", async (double? latitude, double? longitude, HttpR
     }
 }).RequireRateLimiting("per-visitor");
 
-// Locked: location in -> reported landslides near it
+// Open, with a limit per minute: location in -> reported landslides near it
 app.MapGet("/api/landslides", async (double? latitude, double? longitude, HttpRequest request) =>
 {
     if (latitude == null || longitude == null)

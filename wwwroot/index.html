@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="/lib/leaflet/leaflet.css" />
 
-    <link rel="stylesheet" href="/css/site.css?v=1.2.1" />
+    <link rel="stylesheet" href="/css/site.css?v=1.2.2" />
 </head>
 <body>
     <nav class="site-menu navbar px-4 py-0">
@@ -68,7 +68,7 @@
 
             <h2 class="h4 mt-4">How this site is protected</h2>
             <ul>
-                <li>The address search and more than one question a day need an access key. The server checks it every time.</li>
+                <li>Only questions to Claude need a key, after the first free one each day. The map data has a limit of 60 requests a minute for each visitor.</li>
                 <li>The site does not store the keys. It stores only a hash, a one-way fingerprint.</li>
                 <li>Each key can ask 20 questions a day. Without a key, it is one question a day, and 50 for all visitors together.</li>
                 <li>The secret key for the AI is not in the code and not in the Docker image.</li>
@@ -89,7 +89,7 @@
                 <li>More places: Oregon, California, Alaska, and the Yellowstone volcano area</li>
             </ul>
 
-            <p class="mt-4 mb-0"><small>Version 1.2.1. © 2026–2027 Sharmin Ritterson. Built with Claude as a learning partner. Whistling by Baby.</small></p>
+            <p class="mt-4 mb-0"><small>Version 1.2.2. © 2026–2027 Sharmin Ritterson. Built with Claude as a learning partner. Whistling by Baby.</small></p>
 
         </div>
     </section>
@@ -121,7 +121,7 @@
                         <div id="askStatus" class="status"></div>
                     </div>
 
-                    <label for="addressInput" class="form-label">Or find an address (with a key)</label>
+                    <label for="addressInput" class="form-label">Or find an address</label>
                     <form class="field-row" id="addressForm">
                         <input id="addressInput" type="text" class="form-control" maxlength="100" placeholder="Street, city, WA zip" />
                         <button id="addressButton" class="btn btn-quiet">Find address</button>
@@ -259,7 +259,7 @@
             }
 
             // back to all of Washington
-            map.fitBounds(washington);
+            map.fitBounds(washington, { animate: false });
         }
 
         // Shows one location: the pin, the zoom, the earthquakes and the landslides
