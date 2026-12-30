@@ -24,6 +24,8 @@ public static class KeyTools
     public static bool IsValid(string? key, string[] validHashes)
     {
         if (string.IsNullOrWhiteSpace(key)) return false;   // no key sent
+        if (key.Length > 64)
+            return false;                  // much too long, do not even hash it
         string hash = Hash(key);                            // grind the key
         return validHashes.Contains(hash);                  // is the fingerprint on the list?
     }

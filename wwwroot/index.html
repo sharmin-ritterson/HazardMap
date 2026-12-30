@@ -101,7 +101,7 @@
                 <div class="panel">
                     <label for="keyInput" class="form-label">Access key</label>
                     <form class="field-row" id="keyForm">
-                        <input id="keyInput" type="password" class="form-control" placeholder="Paste your access key" />
+                        <input id="keyInput" type="password" class="form-control" maxlength="64" placeholder="Paste your access key" />
                         <button id="keyButton" class="btn btn-quiet">Check key</button>
                     </form>
                     <div id="keyStatus" class="status"></div>
@@ -111,7 +111,7 @@
                     <label for="askInput" class="form-label">Ask a question</label>
                     <div class="mb-4">
                         <form class="field-row" id="askForm">
-                            <input id="askInput" type="text" class="form-control" placeholder="Is 600 4th Ave, Seattle at risk?" />
+                            <input id="askInput" type="text" class="form-control" maxlength="500" placeholder="Is 600 4th Ave, Seattle at risk?" />
                             <button id="askButton" class="btn btn-main">
                                 <span id="askSpinner" class="spinner-border spinner-border-sm" hidden></span> Ask Claude
                             </button>
@@ -121,7 +121,7 @@
 
                     <label for="addressInput" class="form-label">Or find an address</label>
                     <form class="field-row" id="addressForm">
-                        <input id="addressInput" type="text" class="form-control" placeholder="Street, city, WA zip" />
+                        <input id="addressInput" type="text" class="form-control" maxlength="100" placeholder="Street, city, WA zip" />
                         <button id="addressButton" class="btn btn-quiet">Find address</button>
                     </form>
                     <div id="addressStatus" class="status"></div>

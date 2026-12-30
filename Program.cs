@@ -1,6 +1,7 @@
 using HazardMap.Models;
 using HazardMap.Security;
 using HazardMap.Services;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,7 +13,8 @@ QuestionLimit.CreateIfMissing();
 
 // The daily question limit: appsettings.json has 20, appsettings.Development.json (my laptop) has 100
 int maxQuestionsPerDay = app.Configuration.GetValue("MaxQuestionsPerDay", 20);
-
+int freePerVisitor = app.Configuration.GetValue("FreeQuestionsPerVisitor", 1);
+int freeInTotal = app.Configuration.GetValue("FreeQuestionsInTotal", 50);
 
 // The list of fingerprints from appsettings.json
 string[] keyHashes = app.Configuration.GetSection("AccessKeyHashes").Get<string[]>() ?? [];
@@ -55,7 +57,8 @@ app.MapGet("/api/geocode", async (string? address, HttpRequest request) =>
 
     if (string.IsNullOrWhiteSpace(address))
         return Results.BadRequest(new { message = "Please type an address." });   // 400
-
+    if (address.Length > 100)
+        return Results.BadRequest(new { message = "Please type only street, city, state and zip (at most 100 characters)." });   // 400
     try
     {
         GeocodeResult? place = await GeocodeTools.FindAsync(address);
@@ -127,14 +130,29 @@ app.MapPost("/api/ask", async (AskRequest body, HttpRequest request) =>
 {
     string? key = request.Headers["X-Access-Key"];
 
-    if (!KeyTools.IsValid(key, keyHashes))
-        return Results.Unauthorized();   // 401
+    bool isGuest = string.IsNullOrEmpty(key);   // no key at all: a guest
+
+    if (!isGuest && !KeyTools.IsValid(key, keyHashes))
+        return Results.Unauthorized();   // 401: a key, but a wrong one
 
     if (string.IsNullOrWhiteSpace(body.Question))
         return Results.BadRequest(new { message = "Please type a question." });   // 400
+    if (body.Question.Length > 500)
+        return Results.BadRequest(new { message = "Please keep your question under 500 characters." });   // 400
+    if (isGuest)
+    {
+        // Online, Caddy stands in front and writes the visitor's address into this header
+        string visitor = request.Headers["X-Forwarded-For"].ToString();
+        if (visitor == "") visitor = request.HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    if (!QuestionLimit.TryUse(KeyTools.Hash(key!), maxQuestionsPerDay))
-        return Results.Json(new { message = "You have reached your question limit for today. Please come back tomorrow." }, statusCode: 429);   // 429: too many requests
+        if (!QuestionLimit.TryUse(KeyTools.Hash("guest " + visitor), freePerVisitor))
+            return Results.Json(new { message = "You have used your free question for today. For more questions, please ask me for a free key." }, statusCode: 429);
+
+        if (!QuestionLimit.TryUse("all guests", freeInTotal))
+            return Results.Json(new { message = "Today's free questions are all used up. Please come back tomorrow, or ask me for a free key." }, statusCode: 429);
+    }
+    else if (!QuestionLimit.TryUse(KeyTools.Hash(key!), maxQuestionsPerDay))
+        return Results.Json(new { message = "You have reached your question limit for today. Please come back tomorrow." }, statusCode: 429);
 
     // From here on we stream: one small JSON per line
     HttpResponse response = request.HttpContext.Response;
