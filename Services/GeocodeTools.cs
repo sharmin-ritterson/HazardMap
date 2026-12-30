@@ -1,6 +1,6 @@
 ﻿using System.Text.Json;
 
-namespace HazardMap;
+namespace HazardMap.Services;
 
 // What my app gives back: only the 3 things the page needs
 public class GeocodeResult

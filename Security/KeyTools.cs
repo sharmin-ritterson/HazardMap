@@ -1,7 +1,7 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 
-namespace HazardMap;
+namespace HazardMap.Security;
 
 public static class KeyTools
 {

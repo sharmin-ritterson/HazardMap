@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using System.Text.Json;
 using System.Net.Sockets;
-namespace HazardMap;
+namespace HazardMap.Services;
 
 // One earthquake, cleaned up for the page
 public class Earthquake

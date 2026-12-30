@@ -1,4 +1,4 @@
-﻿namespace HazardMap;
+﻿namespace HazardMap.Security;
 
 // The address of the SQLite database file (it counts the daily questions)
 public static class QuestionCountDatabase

@@ -1,4 +1,4 @@
-﻿namespace HazardMap;
+﻿namespace HazardMap.Models;
 
 public class LandslideReport
 {

@@ -1,4 +1,6 @@
-﻿namespace HazardMap;
+﻿using HazardMap.Services;
+
+namespace HazardMap.Models;
 
 // What /api/ask gives back: the answer and the location for the map
 public class AskResult

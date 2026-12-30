@@ -1,6 +1,6 @@
 ﻿// These classes match the shape of the JSON that Claude sends back.
 // We only include the fields we care about. The rest are ignored.
-namespace HazardMap
+namespace HazardMap.Models
 {
     public class ClaudeResponse
     {

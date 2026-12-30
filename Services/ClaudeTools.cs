@@ -1,8 +1,8 @@
-﻿using System.Numerics;
+﻿using HazardMap.Models;
 using System.Text;
 using System.Text.Json;
 
-namespace HazardMap;
+namespace HazardMap.Services;
 
 // Sends questions to Claude and returns the answer
 public static class ClaudeTools

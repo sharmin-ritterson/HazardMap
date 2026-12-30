@@ -1,6 +1,6 @@
 ﻿using Microsoft.Data.Sqlite;
 
-namespace HazardMap;
+namespace HazardMap.Security;
 
 // Counts the questions for each key, so nobody can spend too much money
 public static class QuestionLimit

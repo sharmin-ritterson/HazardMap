@@ -1,7 +1,8 @@
-﻿using System.Globalization;
+﻿using HazardMap.Models;
+using System.Globalization;
 using System.Text.Json;
 
-namespace HazardMap;
+namespace HazardMap.Services;
 
 // Works with the real landslide reports from Washington State
 public static class LandslideReportTools
