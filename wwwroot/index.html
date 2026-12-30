@@ -100,36 +100,37 @@
             <div class="col-lg-4">
                 <div class="panel">
                     <label for="keyInput" class="form-label">Access key</label>
-                    <div class="field-row">
+                    <form class="field-row" id="keyForm">
                         <input id="keyInput" type="password" class="form-control" placeholder="Paste your access key" />
                         <button id="keyButton" class="btn btn-quiet">Check key</button>
-                    </div>
+                    </form>
                     <div id="keyStatus" class="status"></div>
                 </div>
 
                 <div class="panel mt-3">
                     <label for="askInput" class="form-label">Ask a question</label>
-                    <div class="field-row mb-4">
-                        <input id="askInput" type="text" class="form-control" placeholder="Is 600 4th Ave, Seattle at risk?" />
-                        <button id="askButton" class="btn btn-main">
-                            <span id="askSpinner" class="spinner-border spinner-border-sm" hidden></span> Ask Claude
-                        </button>
-
+                    <div class="mb-4">
+                        <form class="field-row" id="askForm">
+                            <input id="askInput" type="text" class="form-control" placeholder="Is 600 4th Ave, Seattle at risk?" />
+                            <button id="askButton" class="btn btn-main">
+                                <span id="askSpinner" class="spinner-border spinner-border-sm" hidden></span> Ask Claude
+                            </button>
+                        </form>
+                        <div id="askStatus" class="status"></div>
                     </div>
 
                     <label for="addressInput" class="form-label">Or find an address</label>
-                    <div class="field-row">
+                    <form class="field-row" id="addressForm">
                         <input id="addressInput" type="text" class="form-control" placeholder="Street, city, WA zip" />
                         <button id="addressButton" class="btn btn-quiet">Find address</button>
-                    </div>
+                    </form>
                     <div id="addressStatus" class="status"></div>
 
+                    <p id="askAnswer"></p>
                     <div id="quakeStatus"></div>
                     <ol id="quakeList"></ol>
-                    <div id="landslideStatus">
-                    </div>
+                    <div id="landslideStatus"></div>
                     <ol id="landslideList"></ol>
-                    <p id="askAnswer"></p>
                 </div>
 
             </div>
@@ -173,7 +174,8 @@
         const keyButton = document.getElementById('keyButton');
         const keyStatus = document.getElementById('keyStatus');
 
-        keyButton.addEventListener('click', async () => {
+        document.getElementById('keyForm').addEventListener('submit', async (event) => {
+            event.preventDefault();   // stay on this page, do not reload
             const key = keyInput.value.trim();
 
             // Ask my C# app, with the key in a header
@@ -197,7 +199,8 @@
 
         let pin = null;   // the pin on the map (none yet)
 
-        addressButton.addEventListener('click', async () => {
+        document.getElementById('addressForm').addEventListener('submit', async (event) => {
+            event.preventDefault();   // stay on this page, do not reload
             const address = addressInput.value.trim();
             const key = sessionStorage.getItem('accessKey') || '';
             clearResults();
@@ -229,6 +232,7 @@
             quakeStatus.textContent = '';
             landslideStatus.textContent = '';
             askAnswer.textContent = '';
+            askStatus.textContent = '';
             document.getElementById('quakeList').textContent = '';
             document.getElementById('landslideList').textContent = '';
             quakeLayer.clearLayers();
@@ -261,14 +265,6 @@
             showEarthquakes(place.latitude, place.longitude);
             showLandslides(place.latitude, place.longitude);
         }
-
-
-        // Pressing Enter in the address box works like the button
-        addressInput.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter') {
-                addressButton.click();
-            }
-        });
 
         // The earthquake button
 
@@ -397,6 +393,7 @@
         const askInput = document.getElementById('askInput');
         const askButton = document.getElementById('askButton');
         const askAnswer = document.getElementById('askAnswer');
+        const askStatus = document.getElementById('askStatus');
         const askSpinner = document.getElementById('askSpinner');
 
         // true = Claude is working, false = finished
@@ -408,7 +405,7 @@
             const key = sessionStorage.getItem('accessKey') || '';
             clearResults();
             addressInput.value = '';   // empty the address box
-            askAnswer.textContent = 'Thinking ...';
+            askStatus.textContent = 'Thinking ...';
 
             const response = await fetch('/api/ask', {
                 method: 'POST',
@@ -417,14 +414,14 @@
             });
 
             if (response.status === 401) {
-                askAnswer.textContent = 'Please check your access key first.';
+                askStatus.textContent = 'Please check your access key first.';
                 return;
             }
 
             const data = await response.json();
-
+            askStatus.textContent = '';   // Claude is finished
             if (!response.ok) {
-                askAnswer.textContent = data.message;
+                askStatus.textContent = data.message;
                 return;
             }
             else
@@ -445,12 +442,14 @@
         }
 
         // The button: turn the spinner on, ask, and always turn it off again
-        askButton.addEventListener('click', async () => {
+
+            document.getElementById('askForm').addEventListener('submit', async (event) => {
+                event.preventDefault();   // stay on this page, do not reload
             setBusy(true);
             try {
                 await askClaude();
             } catch {
-                askAnswer.textContent = 'Something went wrong. Please try again.';
+                askStatus.textContent = 'Something went wrong. Please try again.';
             } finally {
                 setBusy(false);
             }
