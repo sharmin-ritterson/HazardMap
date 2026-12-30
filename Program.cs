@@ -17,7 +17,11 @@ int maxQuestionsPerDay = app.Configuration.GetValue("MaxQuestionsPerDay", 20);
 string[] keyHashes = app.Configuration.GetSection("AccessKeyHashes").Get<string[]>() ?? [];
 
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// The browser may keep a copy, but it must ask first if the copy is still the newest
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache"
+});
 
 // Open to everyone
 app.MapGet("/api/hello", () => new { message = "Hello from the kitchen", version = typeof(Program).Assembly.GetName().Version?.ToString(3), time = DateTime.Now });
