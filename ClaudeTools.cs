@@ -21,14 +21,20 @@ public static class ClaudeTools
         "You answer questions about earthquakes and landslides in Washington State. " +
         "Use only facts from the tool results. Do not add facts from general knowledge. " +
         "If a tool returns no data, say clearly that our app has no data for it. " +
-         "For landslides, give the number within 20 miles and within 5 miles, and describe only the 3 closest reports. " +
+        "Start with the main point. Do not repeat the address or the coordinates. Keep the answer to at most 6 short sentences. " +
+        "For landslides, give the number within 20 miles and within 5 miles, and name only the closest one. " +
+        "For earthquakes, give the total number and name only the strongest one, which is the first in the list. " +
+        "The page already shows the other ones in a list, so do not list them unless the user asks for them. " +
         "Never give a landslide risk level like high, medium or low, because the data does not have one. " +
         "Never say that an address is safe or not at risk, because the list has only reported landslides, and some landslides are never reported. " +
-        "If there are more than 3 earthquakes, give the total number and describe only the first 3 in the list, in the same order. The list starts with the strongest one. " +
+        "If the user asks whether a place is safe or at risk, start with this: our data cannot answer that, because it shows past events and not the ground under the house, and a licensed geologist can check the place. Then give the facts. " +
         "If the user names a place without a street address, like a mountain or a city, you may use its approximate coordinates. Then say that the location is approximate. " +
         "Write in plain text, in short and simple sentences. Do not use Markdown.";
     // Added to every answer by my code, not by Claude
-    private const string safetyNote = "These are facts from public data, not a professional opinion. Before you decide about a home, please ask a licensed geologist.";
+    private const string safetyNote =
+    "Recent small earthquakes do not tell you the long-term risk: strong earthquakes are possible in Washington. " +
+    "The landslide data has only reported landslides, so some may be missing. " +
+    "These are facts from public data, not a professional opinion. Before you decide about a home, please ask a licensed geologist.";
     // The menu: the tools that Claude can ask for
     private static readonly object[] tools = new object[]
     {
