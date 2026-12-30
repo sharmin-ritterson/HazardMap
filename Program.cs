@@ -1,11 +1,24 @@
 using HazardMap.Models;
 using HazardMap.Security;
 using HazardMap.Services;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using System.Text.Json;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
+// At most 30 requests per minute for each visitor
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("per-visitor", context => RateLimitPartition.GetFixedWindowLimiter(
+        VisitorAddress(context.Request),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.StatusCode = 429;
+        await context.HttpContext.Response.WriteAsJsonAsync(new { message = "Too many requests. Please wait a minute." }, token);
+    };
+});
 var app = builder.Build();
 
 
@@ -19,6 +32,7 @@ int freeInTotal = app.Configuration.GetValue("FreeQuestionsInTotal", 50);
 // The list of fingerprints from appsettings.json
 string[] keyHashes = app.Configuration.GetSection("AccessKeyHashes").Get<string[]>() ?? [];
 
+app.UseRateLimiter();
 app.UseDefaultFiles();
 // The browser may keep a copy, but it must ask first if the copy is still the newest
 app.UseStaticFiles(new StaticFileOptions
@@ -79,11 +93,6 @@ app.MapGet("/api/geocode", async (string? address, HttpRequest request) =>
 // Locked: location in -> earthquakes near it
 app.MapGet("/api/earthquakes", async (double? latitude, double? longitude, HttpRequest request) =>
 {
-    string? key = request.Headers["X-Access-Key"];
-
-    if (!KeyTools.IsValid(key, keyHashes))
-        return Results.Unauthorized();   // 401
-
     if (latitude == null || longitude == null)
         return Results.BadRequest(new { message = "Please give a latitude and a longitude." });   // 400
 
@@ -98,16 +107,11 @@ app.MapGet("/api/earthquakes", async (double? latitude, double? longitude, HttpR
         // The USGS service is down or too slow. Short safe message, no details.
         return Results.Json(new { message = "The earthquake service did not answer. Try again." }, statusCode: 502);
     }
-});
+}).RequireRateLimiting("per-visitor");
 
 // Locked: location in -> reported landslides near it
 app.MapGet("/api/landslides", async (double? latitude, double? longitude, HttpRequest request) =>
 {
-    string? key = request.Headers["X-Access-Key"];
-
-    if (!KeyTools.IsValid(key, keyHashes))
-        return Results.Unauthorized();   // 401
-
     if (latitude == null || longitude == null)
         return Results.BadRequest(new { message = "Please give a latitude and a longitude." });   // 400
 
@@ -123,7 +127,7 @@ app.MapGet("/api/landslides", async (double? latitude, double? longitude, HttpRe
         // The landslide service is down or too slow. Short safe message, no details.
         return Results.Json(new { message = "The landslide service did not answer. Try again." }, statusCode: 502);
     }
-});
+}).RequireRateLimiting("per-visitor");
 
 // Locked: question in -> Claude's answer out
 app.MapPost("/api/ask", async (AskRequest body, HttpRequest request) =>
@@ -142,8 +146,7 @@ app.MapPost("/api/ask", async (AskRequest body, HttpRequest request) =>
     if (isGuest)
     {
         // Online, Caddy stands in front and writes the visitor's address into this header
-        string visitor = request.Headers["X-Forwarded-For"].ToString();
-        if (visitor == "") visitor = request.HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        string visitor = VisitorAddress(request);
 
         if (!QuestionLimit.TryUse(KeyTools.Hash("guest " + visitor), freePerVisitor))
             return Results.Json(new { message = "You have used your free question for today. For more questions, please ask me for a free key." }, statusCode: 429);
@@ -181,6 +184,13 @@ app.MapPost("/api/ask", async (AskRequest body, HttpRequest request) =>
 });
 
 app.Run();
+// Online, Caddy stands in front and writes the visitor's address into this header
+static string VisitorAddress(HttpRequest request)
+{
+    string address = request.Headers["X-Forwarded-For"].ToString();
+    if (address == "") address = request.HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    return address;
+}
 
 // The shape of the JSON that the page sends: { "question": "..." }
 public class AskRequest
