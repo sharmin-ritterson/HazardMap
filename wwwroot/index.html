@@ -401,6 +401,23 @@
             askButton.disabled = busy;    // no second click while Claude is working
             askSpinner.hidden = !busy;
         }
+        // Reads an answer line by line. Each line is one small JSON.
+        async function readLines(response, onLine) {
+            const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+            let rest = '';   // a piece of a line that is not complete yet
+
+            while (true) {
+                const { value, done } = await reader.read();   // wait for the next piece
+                if (done) break;
+
+                rest += value;
+                const lines = rest.split('\n');
+                rest = lines.pop();   // the last piece may not be complete, keep it
+                for (const line of lines) onLine(JSON.parse(line));
+            }
+            if (rest !== '') onLine(JSON.parse(rest));
+        }
+
         async function askClaude() {
             const key = sessionStorage.getItem('accessKey') || '';
             clearResults();
@@ -418,9 +435,13 @@
                 return;
             }
 
-            const data = await response.json();
+            let data = {};
+            await readLines(response, (item) => {
+                if (item.step) console.log(item.step);   // a step (soon: into the box)
+                else data = item;                        // the last line: the answer
+            });
             askStatus.textContent = '';   // Claude is finished
-            if (!response.ok) {
+            if (data.message) {   // an error, also in the middle of the stream
                 askStatus.textContent = data.message;
                 return;
             }

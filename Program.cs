@@ -1,6 +1,7 @@
 using HazardMap.Models;
 using HazardMap.Security;
 using HazardMap.Services;
+using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
@@ -135,19 +136,30 @@ app.MapPost("/api/ask", async (AskRequest body, HttpRequest request) =>
     if (!QuestionLimit.TryUse(KeyTools.Hash(key!), maxQuestionsPerDay))
         return Results.Json(new { message = "You have reached your question limit for today. Please come back tomorrow." }, statusCode: 429);   // 429: too many requests
 
+    // From here on we stream: one small JSON per line
+    HttpResponse response = request.HttpContext.Response;
+    response.ContentType = "application/x-ndjson";
+
+    async Task SendLineAsync(object data)
+    {
+        await response.WriteAsync(JsonSerializer.Serialize(data, JsonSerializerOptions.Web) + "\n");
+        await response.Body.FlushAsync();   // send it now, do not wait
+    }
+
     try
     {
-        AskResult result = await ClaudeTools.AskAsync(body.Question, line => { Console.WriteLine(line); return Task.CompletedTask; });
-
-        return Results.Ok(result);   // 200
+        AskResult result = await ClaudeTools.AskAsync(body.Question, line => SendLineAsync(new { step = line }));
+        await SendLineAsync(result);   // the last line: the answer
     }
     catch (Exception ex)
     {
         // The full error is only for me, in the app's console window
         Console.WriteLine($"ASK ERROR: {ex.Message}");
 
-        return Results.Json(new { message = "The AI service did not answer. Try again." }, statusCode: 502);
+        await SendLineAsync(new { message = "The AI service did not answer. Try again." });
     }
+
+    return Results.Empty;   // everything is already sent
 });
 
 app.Run();
