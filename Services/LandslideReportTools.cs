@@ -69,7 +69,7 @@ public static class LandslideReportTools
     // Counts the reports that are not farther away than maxMiles
     public static int CountWithin(List<LandslideReport> reports, double maxMiles)
     {
-        return reports.Count(report => report.DistanceMiles < maxMiles);
+        return reports.Count(report => report.DistanceMiles <= maxMiles);
     }
 
     // Two points in -> the distance between them in miles (haversine formula)
