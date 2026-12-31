@@ -67,7 +67,7 @@ public static class LandslideReportTools
     }
 
     // Two points in -> the distance between them in miles (haversine formula)
-    private static double GetDistanceMiles(double latitude1, double longitude1, double latitude2, double longitude2)
+    public static double GetDistanceMiles(double latitude1, double longitude1, double latitude2, double longitude2)
     {
         // The math functions need radians, not degrees
         double latitudeDifference = double.DegreesToRadians(latitude2 - latitude1);
