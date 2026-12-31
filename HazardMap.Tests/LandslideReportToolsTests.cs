@@ -1,7 +1,5 @@
 ﻿using HazardMap.Services;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using HazardMap.Models;
 
 namespace HazardMap.Tests
 {
@@ -48,6 +46,25 @@ namespace HazardMap.Tests
 
             // Assert
             Assert.Equal(47, miles, 1.0);
+        }
+
+        [Fact]
+        public void CountWithin_FiveMiles_CountsOnlyCloseReports()
+        {
+            // Arrange: 4 invented landslides
+            var reports = new List<LandslideReport>
+            {
+                new LandslideReport { DistanceMiles = 0.8 },
+                new LandslideReport { DistanceMiles = 5.0 },
+                new LandslideReport { DistanceMiles = 4.9 },
+                new LandslideReport { DistanceMiles = 5.2 }
+            };
+
+            // Act
+            int count = LandslideReportTools.CountWithin(reports, 5);
+
+            // Assert
+            Assert.Equal(3, count);
         }
     }
 }

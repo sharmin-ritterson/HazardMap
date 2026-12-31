@@ -113,7 +113,7 @@ app.MapGet("/api/landslides", async (double? latitude, double? longitude, HttpRe
     try
     {
         List<LandslideReport> reports = await LandslideReportTools.FindNearAsync(latitude.Value, longitude.Value);
-        int closeCount = reports.Count(report => report.DistanceMiles <= 5);
+        int closeCount = LandslideReportTools.CountWithin(reports, 5);
 
         return Results.Ok(new { count = reports.Count, closeCount = closeCount, reports = reports });   // 200
     }

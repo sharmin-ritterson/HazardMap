@@ -66,6 +66,12 @@ public static class LandslideReportTools
         return list.OrderBy(report => report.DistanceMiles).ToList();
     }
 
+    // Counts the reports that are not farther away than maxMiles
+    public static int CountWithin(List<LandslideReport> reports, double maxMiles)
+    {
+        return reports.Count(report => report.DistanceMiles <= maxMiles);
+    }
+
     // Two points in -> the distance between them in miles (haversine formula)
     public static double GetDistanceMiles(double latitude1, double longitude1, double latitude2, double longitude2)
     {

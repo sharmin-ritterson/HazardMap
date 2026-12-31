@@ -128,7 +128,7 @@ public static class ClaudeTools
             double longitude = input.GetProperty("longitude").GetDouble();
             askResult.ApproximatePlace ??= new GeocodeResult { MatchedAddress = "approximate location", Latitude = latitude, Longitude = longitude };
             List<LandslideReport> reports = await LandslideReportTools.FindNearAsync(latitude, longitude);
-            int closeCount = reports.Count(item => item.DistanceMiles <= 5);
+            int closeCount = LandslideReportTools.CountWithin(reports, 5);
             await report($"[Our app] The Washington Geological Survey sent " + reports.Count + " landslides within 20 miles, " + closeCount + " of them within 5 miles.");
             askResult.Sources.Add("Landslides: Washington Geological Survey, reported landslides since late 2015 (Washington only, within 20 miles)");
             return JsonSerializer.Serialize(new { countWithin20Miles = reports.Count, countWithin5Miles = closeCount, closestReports = reports.Take(5) });
