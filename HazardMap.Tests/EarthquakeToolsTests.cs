@@ -44,7 +44,7 @@ public class EarthquakeToolsTests
         Earthquake quake = Assert.Single(quakes);
         Assert.Equal(47.519, quake.Latitude);
         Assert.Equal(-122.3388, quake.Longitude);
-        Assert.Equal(1.61, quake.Magnitude, 1.0);
+        Assert.Equal(1.6, quake.Magnitude);
         Assert.Equal(19.6, quake.DepthMiles);
         Assert.Equal("0.6 miles E of White Center, Washington", quake.Place);
         Assert.Equal("Tue, Dec 29, 2026, 12:21 AM Pacific", quake.Time);
