@@ -24,9 +24,12 @@ public static class GeocodeTools
             + "?address=" + Uri.EscapeDataString(address)
             + "&benchmark=Public_AR_Current"
             + "&format=json";
-
         string json = await client.GetStringAsync(url);
+        return ReadResult(json);
+    }
 
+    public static GeocodeResult? ReadResult(string json)
+    {
         using JsonDocument doc = JsonDocument.Parse(json);
         JsonElement matches = doc.RootElement.GetProperty("result").GetProperty("addressMatches");
 
@@ -41,7 +44,7 @@ public static class GeocodeTools
             MatchedAddress = first.GetProperty("matchedAddress").GetString() ?? "",
             Latitude = coordinates.GetProperty("y").GetDouble(),    // y = north-south
             Longitude = coordinates.GetProperty("x").GetDouble(),    // x = west-east
-            State = addressComponents.GetProperty("state").GetString()   ?? ""
+            State = addressComponents.GetProperty("state").GetString() ?? ""
         };
     }
 }
