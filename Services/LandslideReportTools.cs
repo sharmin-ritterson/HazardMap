@@ -35,6 +35,11 @@ public static class LandslideReportTools
 
         string json = await client.GetStringAsync(url);
 
+        return ReadLandslides(json, latitude, longitude);
+    }
+
+    public static List<LandslideReport> ReadLandslides(string json, double latitude, double longitude)
+    {
         using JsonDocument doc = JsonDocument.Parse(json);
         JsonElement features = doc.RootElement.GetProperty("features");
 
@@ -52,13 +57,10 @@ public static class LandslideReportTools
             LandslideReport report = new LandslideReport();
             report.Place = properties.GetProperty("NEAREST_PLACE").GetString() ?? "";
             report.Date = date.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
-            // YOUR LINE 1: report.Damage
             report.Damage = properties.GetProperty("DAMAGE_DESC").GetString() ?? "";
-            // YOUR LINE 2: report.Source
             report.Source = properties.GetProperty("INFO_SOURCE").GetString() ?? "";
             report.Latitude = coordinates[1].GetDouble();     // order: [longitude, latitude]
             report.Longitude = coordinates[0].GetDouble();
-            // YOUR LINE 3: report.DistanceMiles
             report.DistanceMiles = Math.Round(GetDistanceMiles(latitude, longitude, report.Latitude, report.Longitude), 1);
             list.Add(report);
         }
