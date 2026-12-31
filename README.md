@@ -6,6 +6,8 @@ A web map that shows recent earthquakes and reported landslides near an address 
 
 **Live site:** https://hazardmap.rittersonlabs.com
 
+![The Hazard Map page: a question about Mount St. Helens, the answer from Claude, the live steps, and a map with earthquakes and landslides](docs/screenshot.png)
+
 ## What it does
 
 - **Find an address:** the map shows the place, the earthquakes of the last 30 days (magnitude 1.5 or more, within 60 miles) and the landslides reported since late 2015 (within 20 miles).
