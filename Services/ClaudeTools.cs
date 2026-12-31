@@ -28,8 +28,7 @@ public static class ClaudeTools
         "Never give a landslide risk level like high, medium or low, because the data does not have one. " +
         "Never say that an address is safe or not at risk, because the list has only reported landslides, and some landslides are never reported. " +
         "If the user asks whether a place is safe or at risk, start with this: our data cannot answer that, because it shows past events and not the ground under the house, and a licensed geologist can check the place. Then give the facts. " +
-        "If the user names a place without a street address, like a mountain or a city, you may use its approximate coordinates. Then say that the location is approximate. " +
-        "Write in plain text, in short and simple sentences. Do not use Markdown.";
+        "If the user names a place without a street address, like a mountain or a city, you may use its approximate coordinates. Do not write that the location is approximate, because our app adds this sentence. " + "Write in plain text, in short and simple sentences. Do not use Markdown.";
     // Added to every answer by my code, not by Claude
     private const string safetyNote =
     "Recent small earthquakes do not tell you the long-term risk: strong earthquakes are possible in Washington. " +
@@ -137,6 +136,15 @@ public static class ClaudeTools
         return "Unknown tool.";
     }
 
+    // Claude's words in -> the text for the visitor out. The safety note is always added.
+    public static string FinishAnswer(string answer, bool isApproximate)
+    {
+        if (isApproximate)
+            answer += "\n\nThe location is approximate, because it did not come from an address search.";
+
+        return answer.Replace("**", "") + "\n\n" + safetyNote;
+    }
+
     public static async Task<AskResult> AskAsync(string question, Func<string, Task> report)
     {
         var askResult = new AskResult();   // the empty tray
@@ -192,9 +200,8 @@ public static class ClaudeTools
             if (result.StopReason != "tool_use")
             {
                 // A tool gave data, but no address was found: the location came from Claude's memory
-                if (askResult.Place == null && askResult.Sources.Count > 0)
-                    answer += "\n\nThe location is approximate, because it did not come from an address search.";
-                askResult.Answer = answer.Replace("**", "") + "\n\n" + safetyNote;
+                bool isApproximate = askResult.Place == null && askResult.Sources.Count > 0;
+                askResult.Answer = FinishAnswer(answer, isApproximate);
                 await report("[Our app] Added the safety note. The answer is on the page.");
                 return askResult;
             }
