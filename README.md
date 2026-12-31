@@ -98,3 +98,5 @@ Designed and built by [Sharmin Ritterson](https://www.linkedin.com/in/sharmin-ri
 Claude explained a lot and wrote part of the code. I made the decisions, tested the app, and learned how each part works.
 
 Baby, my Mealy Amazon parrot, kept me and Claude company and whistled along.
+
+© 2026 Sharmin Ritterson. You are welcome to read the code and learn from it. Please ask me before you use it in your own project.
