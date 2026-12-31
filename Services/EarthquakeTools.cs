@@ -58,11 +58,14 @@ public static class EarthquakeTools
             + "&limit=500";
 
         string json = await GetWithRetryAsync(url);
+        return ReadEarthquakes(json);
+    }
 
+    public static List<Earthquake> ReadEarthquakes(string json)
+    {
         using JsonDocument doc = JsonDocument.Parse(json);
+        List<Earthquake> earthQuakeList = new List<Earthquake>();
         JsonElement features = doc.RootElement.GetProperty("features");
-
-        List<Earthquake> list = new List<Earthquake>();
 
         foreach (JsonElement feature in features.EnumerateArray())
         {
@@ -85,10 +88,9 @@ public static class EarthquakeTools
                 Url = properties.GetProperty("url").GetString() ?? ""
             };
 
-            list.Add(quake);
+            earthQuakeList.Add(quake);
         }
-
-        return list;
+        return earthQuakeList;
     }
 
     // "12 km ESE of Carbonado, Washington" -> "7.5 miles ESE of Carbonado, Washington"
