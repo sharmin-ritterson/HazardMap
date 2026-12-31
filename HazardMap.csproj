@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 	  <Version>1.2.2</Version>
+	  <DefaultItemExcludes>$(DefaultItemExcludes);HazardMap.Tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
