@@ -100,9 +100,15 @@ public static class ClaudeTools
             GeocodeResult? place = await GeocodeTools.FindAsync(address);
 
             if (place == null)
+            {
+                await report("[Our app] Address not found. Please check the house number and the street name.");
                 return "Address not found.";
+            }
             if (place.State != "WA")
+            {
+                await report("[Our app] This demo covers Washington only.");
                 return "This demo covers Washington only.";
+            }
             await report($"[Our app] Found: {place.Latitude:F4}, {place.Longitude:F4}. It is in Washington.");
             askResult.Place = place;
             askResult.Sources.Add("Address location: US Census Geocoder");
