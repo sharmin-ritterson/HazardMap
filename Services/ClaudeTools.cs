@@ -55,7 +55,7 @@ public static class ClaudeTools
          new
         {
             name = "get_earthquakes",
-            description = "This tool finds real earthquakes from USGS near a location that happened at the last 30 days, and also make sure that the earthquake happened within 100 km of types address where magnitude is 1.5 or more and gives back the magnitude, place, time and depth.",
+            description = "This tool finds real earthquakes from USGS near a location that happened at the last 30 days, and also make sure that the earthquake happened within 60 miles of types address where magnitude is 1.5 or more and gives back the magnitude, place, time and depth.",
             input_schema = new
             {
                 type = "object",
@@ -118,7 +118,7 @@ public static class ClaudeTools
             List<Earthquake> quakes = await EarthquakeTools.FindNearAsync(latitude, longitude);
             quakes = quakes.OrderByDescending(quake => quake.Magnitude).ToList();   // strongest first; in a tie, the newest first
             await report($"[Our app] USGS sent {quakes.Count} earthquakes. Sorted, strongest first.");
-            askResult.Sources.Add("Earthquakes: USGS Earthquake Catalog (last 30 days, within 100 km)");
+            askResult.Sources.Add("Earthquakes: USGS Earthquake Catalog (last 30 days, within 60 miles)");
             return JsonSerializer.Serialize(new { count = quakes.Count, strongestEarthquakes = quakes.Take(10) });
         }
 

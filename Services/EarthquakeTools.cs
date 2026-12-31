@@ -12,7 +12,6 @@ public class Earthquake
     public double Latitude { get; set; }
     public double Longitude { get; set; }
     public string Url { get; set; } = "";
-    public double DepthKm { get; set; }
     public double DepthMiles { get; set; }
 }
 
@@ -41,7 +40,7 @@ public static class EarthquakeTools
     // How many times we call USGS before we give up
     private const int MaxTries = 4;
 
-    // Location in -> list of earthquakes near it (last 30 days, within 100 km)
+    // Location in -> list of earthquakes near it (last 30 days, within 60 miles)
     public static async Task<List<Earthquake>> FindNearAsync(double latitude, double longitude)
     {
         string startDate = DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-dd");
@@ -51,7 +50,7 @@ public static class EarthquakeTools
             + "?format=geojson"
             + "&latitude=" + latitude.ToString(CultureInfo.InvariantCulture)
             + "&longitude=" + longitude.ToString(CultureInfo.InvariantCulture)
-            + "&maxradiuskm=100"
+            + "&maxradiuskm=96.6"   // 60 miles: the USGS wants kilometers
             + "&starttime=" + startDate
             + "&minmagnitude=1.5"
             + "&eventtype=earthquake"
@@ -78,11 +77,10 @@ public static class EarthquakeTools
             Earthquake quake = new Earthquake
             {
                 Magnitude = Math.Round(properties.GetProperty("mag").GetDouble(), 1),
-                Place = properties.GetProperty("place").GetString() ?? "",
+                Place = PlaceInMiles(properties.GetProperty("place").GetString() ?? ""),
                 Time = pacificTime.ToString("ddd, MMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture) + " Pacific",
                 Latitude = coordinates[1].GetDouble(),     // USGS order: [longitude, latitude, depth]
                 Longitude = coordinates[0].GetDouble(),
-                DepthKm = coordinates[2].GetDouble(),
                 DepthMiles = Math.Round(coordinates[2].GetDouble() * 0.621371, 1),
                 Url = properties.GetProperty("url").GetString() ?? ""
             };
@@ -91,6 +89,20 @@ public static class EarthquakeTools
         }
 
         return list;
+    }
+
+    // "12 km ESE of Carbonado, Washington" -> "7.5 miles ESE of Carbonado, Washington"
+    public static string PlaceInMiles(string place)
+    {
+        int position = place.IndexOf(" km ");
+        if (position < 0) return place;   // no kilometers in this text
+
+        string number = place.Substring(0, position);   // "12"
+        if (!double.TryParse(number, CultureInfo.InvariantCulture, out double km))
+            return place;                 // not a number: change nothing
+
+        double miles = Math.Round(km * 0.621371, 1);
+        return miles.ToString(CultureInfo.InvariantCulture) + " miles" + place.Substring(position + 3);
     }
 
     // Calls USGS. If the connection fails, waits a moment and tries again (up to MaxTries).

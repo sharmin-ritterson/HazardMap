@@ -60,7 +60,7 @@
             <p>You can ask one question a day without a key. For more, you need an access key, because every question to the AI costs a little money. The key is free. Please send me a message on <a href="https://www.linkedin.com/in/sharmin-ritterson-aa271920/" target="_blank" rel="noopener">LinkedIn</a>, and tell me your name, where you work or study, and why you would like to try the app. I read every message myself, and I may not be able to give a key to everyone.</p>
             <h2 class="h4 mt-4">What works today</h2>
             <ul>
-                <li>Live earthquakes from the USGS: the last 30 days, magnitude 1.5 or more, within 100 km</li>
+                <li>Live earthquakes from the USGS: the last 30 days, magnitude 1.5 or more, within 60 miles</li>
                 <li>Address search in Washington State</li>
                 <li>Questions in plain English, answered by Claude, with sources</li>
                 <li>Real landslide reports from the Washington Geological Survey: since late 2015, within 20 miles</li>
@@ -307,18 +307,11 @@
             quakeStatus.textContent = 'Earthquakes found: ' + data.count;
             quakeLayer.clearLayers();
 
-            // for (const quake of data.earthquakes) {
-            //     const label = document.createElement('div');
-            //     label.style.whiteSpace = 'pre-line';
-            //     label.textContent = 'Magnitude ' + quake.magnitude + ', ' + quake.place + '\n' + quake.time
-            //         + '\nDepth: ' + quake.depthKm + ' km (' + quake.depthMiles + ' miles)';
-            //     L.circleMarker([quake.latitude, quake.longitude], { radius: quake.magnitude * 4 }).addTo(quakeLayer).bindPopup(label);
-            // }
             for (const quake of data.earthquakes) {
                 const label = document.createElement('div');
                 label.style.whiteSpace = 'pre-line';
                 label.textContent = 'Earthquake\nMagnitude ' + quake.magnitude + ', ' + quake.place + '\n' + quake.time
-                    + '\nDepth: ' + quake.depthKm + ' km (' + quake.depthMiles + ' miles)';
+                    + '\nDepth: ' + quake.depthMiles + ' miles';
 
                 // Remember the circle, so the list can find it later
                 quake.circle = L.circleMarker([quake.latitude, quake.longitude], { radius: quake.magnitude * 4, color: '#17415c', fillOpacity: 0.55 }).addTo(quakeLayer).bindPopup(label);
